@@ -1,0 +1,29 @@
+# Tool configuration only (no packaging). Lives next to the code so ruff and
+# pytest behave the same whether run from the repo root or from backend/.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["."]  # makes `app` a first-party package for import sorting
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import sorting
+    "B",        # bugbear (likely bugs)
+    "UP",       # pyupgrade
+    "S",        # flake8-bandit (security)
+    "DTZ",      # timezone-naive datetimes
+    "RUF",      # ruff-specific
+]
+ignore = [
+    "UP042",    # project spec mandates `class X(str, Enum)`; StrEnum is a possible later switch
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "DTZ001", "RUF012"]  # assert, naive datetime and class attrs are intentional in tests
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

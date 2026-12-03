@@ -1,0 +1,55 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Environment / secrets ---
+.env
+.env.local
+.env.*
+!.env.example
+secrets/
+
+# --- AWS credentials (never commit) ---
+.aws/
+*.pem
+*.key
+credentials
+aws_credentials*
+
+# --- Tool caches / coverage ---
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Logs ---
+*.log
+
+# --- Terraform (plan only, never apply) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+tfplan
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Node (frontend, later) ---
+node_modules/

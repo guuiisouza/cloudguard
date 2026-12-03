@@ -1,0 +1,10 @@
+# Runtime dependencies (Phase 2).
+# fastapi            -> HTTP API framework (typed routes, OpenAPI docs)
+# uvicorn[standard]  -> ASGI server that runs the FastAPI app
+# pydantic           -> data models / validation (single source of truth)
+# pydantic-settings  -> typed configuration loaded from CLOUDGUARD_* env vars
+# NOTE: boto3 is intentionally absent. It only arrives in Phase 8 (AWSCollector).
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32,<1.0
+pydantic>=2.10,<3.0
+pydantic-settings>=2.7,<3.0
