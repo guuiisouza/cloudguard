@@ -1,0 +1,137 @@
+[
+  {
+    "Name": "acme-prod-app-logs",
+    "CreationDate": "2024-03-11T14:22:08+00:00",
+    "BucketRegion": "us-east-1",
+    "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+    },
+    "ServerSideEncryptionConfiguration": {
+      "Rules": [
+        {"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": "arn:aws:kms:us-east-1:000000000000:key/1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b"}, "BucketKeyEnabled": true}
+      ]
+    },
+    "Versioning": {"Status": "Enabled"},
+    "Policy": null,
+    "Grants": [
+      {
+        "Grantee": {"Type": "CanonicalUser", "ID": "4f6c0a1e9b2d4c8f8e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "DisplayName": "acme-aws-root"},
+        "Permission": "FULL_CONTROL"
+      }
+    ]
+  },
+  {
+    "Name": "acme-finance-reports",
+    "CreationDate": "2023-11-02T09:05:41+00:00",
+    "BucketRegion": "sa-east-1",
+    "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+    },
+    "ServerSideEncryptionConfiguration": {
+      "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}, "BucketKeyEnabled": false}]
+    },
+    "Versioning": {"Status": "Enabled"},
+    "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"AllowFinanceRole\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::000000000000:role/finance-reporting\"},\"Action\":[\"s3:GetObject\",\"s3:PutObject\"],\"Resource\":\"arn:aws:s3:::acme-finance-reports/*\"}]}",
+    "Grants": [
+      {
+        "Grantee": {"Type": "CanonicalUser", "ID": "4f6c0a1e9b2d4c8f8e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "DisplayName": "acme-aws-root"},
+        "Permission": "FULL_CONTROL"
+      }
+    ]
+  },
+  {
+    "Name": "acme-marketing-website",
+    "CreationDate": "2022-06-19T18:47:12+00:00",
+    "BucketRegion": "us-east-1",
+    "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": false,
+      "IgnorePublicAcls": false,
+      "BlockPublicPolicy": false,
+      "RestrictPublicBuckets": false
+    },
+    "ServerSideEncryptionConfiguration": {
+      "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}, "BucketKeyEnabled": false}]
+    },
+    "Versioning": {"Status": "Suspended"},
+    "Policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"PublicReadGetObject\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::acme-marketing-website/*\"}]}",
+    "Grants": [
+      {
+        "Grantee": {"Type": "CanonicalUser", "ID": "4f6c0a1e9b2d4c8f8e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "DisplayName": "acme-aws-root"},
+        "Permission": "FULL_CONTROL"
+      }
+    ]
+  },
+  {
+    "Name": "acme-legacy-uploads",
+    "CreationDate": "2019-08-27T12:10:55+00:00",
+    "BucketRegion": "us-east-1",
+    "PublicAccessBlockConfiguration": null,
+    "ServerSideEncryptionConfiguration": null,
+    "Versioning": {},
+    "Policy": null,
+    "Grants": [
+      {
+        "Grantee": {"Type": "CanonicalUser", "ID": "4f6c0a1e9b2d4c8f8e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "DisplayName": "acme-aws-root"},
+        "Permission": "FULL_CONTROL"
+      },
+      {
+        "Grantee": {"Type": "Group", "URI": "http://acs.amazonaws.com/groups/global/AllUsers"},
+        "Permission": "WRITE"
+      }
+    ]
+  },
+  {
+    "Name": "acme-partner-exchange",
+    "CreationDate": "2021-02-14T08:33:19+00:00",
+    "BucketRegion": "sa-east-1",
+    "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": false,
+      "IgnorePublicAcls": false,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+    },
+    "ServerSideEncryptionConfiguration": {
+      "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}, "BucketKeyEnabled": false}]
+    },
+    "Versioning": {"Status": "Enabled"},
+    "Policy": null,
+    "Grants": [
+      {
+        "Grantee": {"Type": "CanonicalUser", "ID": "4f6c0a1e9b2d4c8f8e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "DisplayName": "acme-aws-root"},
+        "Permission": "FULL_CONTROL"
+      },
+      {
+        "Grantee": {"Type": "Group", "URI": "http://acs.amazonaws.com/groups/global/AuthenticatedUsers"},
+        "Permission": "READ"
+      }
+    ]
+  },
+  {
+    "Name": "acme-data-backups",
+    "CreationDate": "2024-01-08T22:16:03+00:00",
+    "BucketRegion": "us-east-1",
+    "PublicAccessBlockConfiguration": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": false,
+      "RestrictPublicBuckets": false
+    },
+    "ServerSideEncryptionConfiguration": {
+      "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"}, "BucketKeyEnabled": true}]
+    },
+    "Versioning": {"Status": "Enabled"},
+    "Policy": null,
+    "Grants": [
+      {
+        "Grantee": {"Type": "CanonicalUser", "ID": "4f6c0a1e9b2d4c8f8e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e", "DisplayName": "acme-aws-root"},
+        "Permission": "FULL_CONTROL"
+      }
+    ]
+  }
+]

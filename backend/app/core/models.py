@@ -186,19 +186,23 @@ class Finding(_FrozenModel):
 
 
 class ScanSummary(_StrictModel):
-    """Aggregated counters for a scan. Risk scoring is added in Phase 3.
+    """Aggregated counters for a scan.
 
     ``by_severity`` counts only FAIL findings (passing checks carry no risk);
-    ``by_service`` and ``by_status`` count every finding.
+    ``by_service`` and ``by_status`` count every finding. ``score`` (0-100) is
+    computed by ``app.core.scoring``; ``None`` means nothing was evaluated.
     """
 
     total_findings: int = Field(default=0, ge=0)
     by_severity: dict[Severity, int] = Field(default_factory=dict)
     by_service: dict[str, int] = Field(default_factory=dict)
     by_status: dict[FindingStatus, int] = Field(default_factory=dict)
+    score: float | None = Field(default=None, ge=0, le=100)
 
     @classmethod
-    def from_findings(cls, findings: list[Finding]) -> ScanSummary:
+    def from_findings(
+        cls, findings: list[Finding], score: float | None = None
+    ) -> ScanSummary:
         failed = [f for f in findings if f.status is FindingStatus.FAIL]
         severity_counts = Counter(f.severity for f in failed)
         status_counts = Counter(f.status for f in findings)
@@ -207,6 +211,7 @@ class ScanSummary(_StrictModel):
             by_severity={s: severity_counts.get(s, 0) for s in Severity},
             by_service=dict(Counter(f.service for f in findings)),
             by_status={s: status_counts.get(s, 0) for s in FindingStatus},
+            score=score,
         )
 
 

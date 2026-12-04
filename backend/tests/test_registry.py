@@ -107,9 +107,12 @@ def test_invalid_check_is_rejected(reg):
         reg.register(BadMetadata)
 
 
-def test_global_registry_starts_empty():
-    # Checks are only added in Phase 3.
-    assert len(registry) == 0
+def test_global_registry_holds_the_explicitly_imported_checks():
+    import app.checks  # noqa: F401  (explicit imports register the checks)
+
+    assert [c.metadata.id for c in registry.list_checks()] == [
+        "CG-EC2-001", "CG-IAM-001", "CG-S3-001",
+    ]
 
 
 def test_boto3_is_only_imported_in_collectors():

@@ -42,11 +42,14 @@ Why it matters:
 flowchart LR
     FX[(JSON fixtures)] --> C[Collector]
     AWS[(AWS API<br/>read-only, planned)] -.-> C
-    C -- "boto3-shaped dict" --> K[Check.run]
-    R[CheckRegistry] --> K
+    C -- "boto3-shaped dict<br/>(collected once)" --> E[AuditEngine]
+    R[CheckRegistry] --> E
+    E --> K[Check.run]
     K --> F[Finding]
-    F --> REP[Report - planned]
-    F --> API[FastAPI /api]
+    F --> S[Score 0-100]
+    F & S --> RES[ScanResult]
+    RES --> API[FastAPI<br/>POST /api/scan]
+    RES -.-> REP[Report - planned]
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -70,44 +73,102 @@ python -m venv .venv
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 
 cd backend
-uvicorn app.main:app --reload     # then open http://127.0.0.1:8000/api/health
+uvicorn app.main:app --reload     # then open http://127.0.0.1:8000/docs
 pytest --cov=app                  # run the tests
 ruff check .                      # lint
 python -m bandit -r app           # static security analysis
 python -m pip_audit -r requirements.txt -r requirements-dev.txt
 ```
 
-Example response of `GET /api/health`:
+With the server running:
+
+```bash
+curl http://127.0.0.1:8000/api/health          # liveness
+curl http://127.0.0.1:8000/api/checks          # check catalog
+curl -X POST http://127.0.0.1:8000/api/scan    # run a scan on the demo data
+```
+
+Example response of `POST /api/scan` (real output, trimmed to one finding):
 
 ```json
-{"status": "ok", "version": "0.1.0", "scan_mode": "demo", "timestamp": "2026-12-03T17:09:25.418095Z"}
+{
+  "scan_id": "92009c38-c447-4b1d-b486-d536066734bf",
+  "mode": "demo",
+  "duration_seconds": 0.002,
+  "account_id": "000000000000",
+  "regions": ["us-east-1", "sa-east-1"],
+  "summary": {
+    "total_findings": 19,
+    "by_severity": {"CRITICAL": 6, "HIGH": 3, "MEDIUM": 1, "LOW": 1, "INFO": 0},
+    "by_service": {"ec2": 8, "iam": 5, "s3": 6},
+    "by_status": {"FAIL": 11, "PASS": 7, "ERROR": 0, "NOT_APPLICABLE": 1},
+    "score": 42.7
+  },
+  "errors": [],
+  "findings": [
+    {
+      "check_id": "CG-EC2-001",
+      "title": "Security group allows unrestricted ingress",
+      "severity": "CRITICAL",
+      "status": "FAIL",
+      "resource_id": "sg-0a1b2c3d4e5f60003",
+      "resource_arn": "arn:aws:ec2:us-east-1:000000000000:security-group/sg-0a1b2c3d4e5f60003",
+      "region": "us-east-1",
+      "description": "Security group 'bastion-ssh' (sg-0a1b2c3d4e5f60003) allows inbound traffic from the internet: tcp/22: administrative port 22 (SSH).",
+      "evidence": {
+        "GroupName": "bastion-ssh",
+        "open_rules": [
+          {"protocol": "tcp", "ports": "22", "sources": ["0.0.0.0/0"],
+           "severity": "CRITICAL", "reason": "administrative port 22 (SSH)"}
+        ]
+      },
+      "remediation": {
+        "summary": "Restrict inbound rules to known sources instead of the whole internet.",
+        "cli_command": "aws ec2 revoke-security-group-ingress --region us-east-1 --group-id sg-0a1b2c3d4e5f60003 --ip-permissions '[{\"IpProtocol\":\"tcp\",\"FromPort\":22,\"ToPort\":22,\"IpRanges\":[{\"CidrIp\":\"0.0.0.0/0\"}]}]'",
+        "console_path": "EC2 > Security Groups > sg-0a1b2c3d4e5f60003 > Inbound rules"
+      },
+      "finding_id": "2c82d567433d3d46"
+    }
+  ]
+}
 ```
+
+The demo data is fictional (account `000000000000`); see
+[backend/app/fixtures/README.md](backend/app/fixtures/README.md).
 
 Configuration is optional: copy `.env.example` to `.env` and adjust the
 `CLOUDGUARD_*` variables.
 
 ## Project status
 
-In development: **Phase 2, project foundation**.
+In development: **Phase 3, audit engine working end to end on simulated data**.
 
 Implemented:
 
-- FastAPI app factory with CORS, sanitized error handler, and `GET /api/health`
+- Three security checks (catalog in [docs/CHECKS.md](docs/CHECKS.md)):
+  - `CG-S3-001` S3 bucket allows public access (policy, ACL, Block Public Access)
+  - `CG-EC2-001` Security group allows unrestricted ingress (rated by port/protocol)
+  - `CG-IAM-001` IAM user with console access but no MFA
+- `MockCollector` reading boto3-shaped JSON fixtures, with explicit errors on
+  missing or malformed files
+- `AuditEngine`: collects once, runs every check, isolates a failing check
+  without aborting the scan
+- Security score 0-100 (`null` when nothing was evaluated)
+- API: `POST /api/scan`, `GET /api/checks`, `GET /api/health`; stateless,
+  `501` for scan modes not implemented yet
+- FastAPI app factory with CORS and a sanitized error handler
 - Typed configuration via `CLOUDGUARD_*` environment variables
-- Pydantic v2 domain models (`Finding`, `CheckMetadata`, `ScanResult`, `ScanSummary`, ...)
-- Pluggable check registry (currently empty)
-- Abstract `BaseCollector` contract for S3 buckets, security groups and IAM users
-- Automated tests, linting and security scanning
-
-There are **no security checks yet**.
+- Pydantic v2 domain models and a pluggable check registry
+- 165 automated tests (99% coverage), linting and security scanning
 
 ## Roadmap
 
 | Item | Status |
 |------|--------|
 | Backend foundation (models, registry, health API) | Done |
-| Demo collector (fixtures) and first S3 / Security Group / IAM checks | Planned |
-| Risk scoring and reports | Planned |
+| Demo collector (fixtures) and first S3 / Security Group / IAM checks | Done |
+| Audit engine and risk score | Done |
+| Reports (export) | Planned |
 | Web frontend | Planned |
 | Docker and LocalStack | Planned |
 | CI pipeline (GitHub Actions) | Planned |

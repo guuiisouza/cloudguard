@@ -22,6 +22,14 @@ from app.core.models import ScanMode
 ResourceDict = dict[str, Any]
 
 
+class CollectorError(RuntimeError):
+    """Raised when a collector cannot provide the requested data.
+
+    Collectors must raise instead of returning an empty list: an empty result
+    would be indistinguishable from "no resources", hiding the failure.
+    """
+
+
 class BaseCollector(ABC):
     """Base class for every data source (fixtures, LocalStack, AWS)."""
 

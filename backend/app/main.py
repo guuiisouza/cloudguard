@@ -14,7 +14,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import app.checks as _registered_checks  # noqa: F401  (importing registers every check)
+from app.api.routes_checks import router as checks_router
 from app.api.routes_health import router as health_router
+from app.api.routes_scan import router as scan_router
 from app.config import Settings, get_settings
 
 logger = logging.getLogger("cloudguard")
@@ -66,6 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
 
     app.include_router(health_router)
+    app.include_router(checks_router)
+    app.include_router(scan_router)
     app.add_exception_handler(Exception, unhandled_exception_handler)
     return app
 

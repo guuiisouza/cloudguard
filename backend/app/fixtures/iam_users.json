@@ -1,0 +1,78 @@
+[
+  {
+    "Path": "/",
+    "UserName": "alice.admin",
+    "UserId": "AIDA00000000000000001",
+    "Arn": "arn:aws:iam::000000000000:user/alice.admin",
+    "CreateDate": "2021-05-03T11:20:45+00:00",
+    "PasswordLastUsed": "2026-11-28T19:02:13+00:00",
+    "AccessKeyMetadata": [],
+    "MFADevices": [],
+    "LoginProfile": {"UserName": "alice.admin", "CreateDate": "2021-05-03T11:22:10+00:00", "PasswordResetRequired": false},
+    "AttachedPolicies": [
+      {"PolicyName": "AdministratorAccess", "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}
+    ]
+  },
+  {
+    "Path": "/developers/",
+    "UserName": "bruno.dev",
+    "UserId": "AIDA00000000000000002",
+    "Arn": "arn:aws:iam::000000000000:user/developers/bruno.dev",
+    "CreateDate": "2023-02-14T09:41:07+00:00",
+    "PasswordLastUsed": "2026-12-01T13:37:52+00:00",
+    "AccessKeyMetadata": [],
+    "MFADevices": [],
+    "LoginProfile": {"UserName": "bruno.dev", "CreateDate": "2023-02-14T09:45:30+00:00", "PasswordResetRequired": false},
+    "AttachedPolicies": [
+      {"PolicyName": "ReadOnlyAccess", "PolicyArn": "arn:aws:iam::aws:policy/ReadOnlyAccess"},
+      {"PolicyName": "AmazonS3FullAccess", "PolicyArn": "arn:aws:iam::aws:policy/AmazonS3FullAccess"}
+    ]
+  },
+  {
+    "Path": "/",
+    "UserName": "carla.secops",
+    "UserId": "AIDA00000000000000003",
+    "Arn": "arn:aws:iam::000000000000:user/carla.secops",
+    "CreateDate": "2020-10-21T16:05:33+00:00",
+    "PasswordLastUsed": "2026-12-02T08:15:09+00:00",
+    "AccessKeyMetadata": [],
+    "MFADevices": [
+      {"UserName": "carla.secops", "SerialNumber": "arn:aws:iam::000000000000:mfa/carla.secops", "EnableDate": "2020-10-21T16:10:02+00:00"}
+    ],
+    "LoginProfile": {"UserName": "carla.secops", "CreateDate": "2020-10-21T16:06:11+00:00", "PasswordResetRequired": false},
+    "AttachedPolicies": [
+      {"PolicyName": "AdministratorAccess", "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}
+    ]
+  },
+  {
+    "Path": "/analytics/",
+    "UserName": "diego.analyst",
+    "UserId": "AIDA00000000000000004",
+    "Arn": "arn:aws:iam::000000000000:user/analytics/diego.analyst",
+    "CreateDate": "2024-07-30T14:28:51+00:00",
+    "PasswordLastUsed": "2026-11-30T10:44:26+00:00",
+    "AccessKeyMetadata": [],
+    "MFADevices": [
+      {"UserName": "diego.analyst", "SerialNumber": "arn:aws:iam::000000000000:mfa/diego.analyst", "EnableDate": "2024-07-30T14:35:12+00:00"}
+    ],
+    "LoginProfile": {"UserName": "diego.analyst", "CreateDate": "2024-07-30T14:29:40+00:00", "PasswordResetRequired": false},
+    "AttachedPolicies": [
+      {"PolicyName": "AmazonAthenaFullAccess", "PolicyArn": "arn:aws:iam::aws:policy/AmazonAthenaFullAccess"}
+    ]
+  },
+  {
+    "Path": "/service-accounts/",
+    "UserName": "ci-deploy-bot",
+    "UserId": "AIDA00000000000000005",
+    "Arn": "arn:aws:iam::000000000000:user/service-accounts/ci-deploy-bot",
+    "CreateDate": "2022-09-12T07:55:18+00:00",
+    "AccessKeyMetadata": [
+      {"UserName": "ci-deploy-bot", "AccessKeyId": "AKIAIOSFODNN7EXAMPLE", "Status": "Active", "CreateDate": "2025-09-12T07:56:40+00:00"}
+    ],
+    "MFADevices": [],
+    "LoginProfile": null,
+    "AttachedPolicies": [
+      {"PolicyName": "ci-deploy-least-privilege", "PolicyArn": "arn:aws:iam::000000000000:policy/ci-deploy-least-privilege"}
+    ]
+  }
+]

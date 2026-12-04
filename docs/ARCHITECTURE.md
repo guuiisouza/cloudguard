@@ -6,33 +6,41 @@
 flowchart LR
     subgraph Sources["Data sources"]
         FX[(JSON fixtures<br/>demo)]
-        LS[(LocalStack<br/>later)]
-        AWS[(AWS API<br/>read-only, later)]
+        LS[(LocalStack<br/>planned)]
+        AWS[(AWS API<br/>read-only, planned)]
     end
 
     subgraph Collectors["collectors/ (only I/O layer)"]
+        MC[MockCollector]
         BC[BaseCollector]
     end
 
     subgraph Core["core/ + checks/ (pure logic)"]
+        ENG[AuditEngine<br/>collect once,<br/>isolate failures]
         REG[CheckRegistry]
         CHK[Check.run]
         F[Finding]
+        SC[scoring<br/>0-100]
     end
 
     subgraph Out["Output"]
-        REP[reporting/]
-        API[FastAPI /api]
+        API[FastAPI<br/>POST /api/scan<br/>GET /api/checks]
+        REP[reporting/<br/>planned]
     end
 
-    FX --> BC
-    LS --> BC
-    AWS --> BC
-    BC -- "normalized dict<br/>(boto3 shape)" --> CHK
-    REG -- "provides checks" --> CHK
+    FX --> MC
+    LS -.-> BC
+    AWS -.-> BC
+    MC -. implements .-> BC
+    BC -- "normalized dict<br/>(boto3 shape)" --> ENG
+    REG -- "registered checks" --> ENG
+    ENG --> CHK
     CHK --> F
-    F --> REP
-    F --> API
+    F --> SC
+    F --> ENG
+    SC --> ENG
+    ENG -- "ScanResult" --> API
+    ENG -.-> REP
 ```
 
 ## Layers
@@ -44,6 +52,8 @@ flowchart LR
 | Core models | `app/core/models.py` | Pydantic models: single source of truth | No |
 | Registry | `app/core/registry.py` | Check contract (`Protocol`) and catalog | No |
 | Collectors | `app/collectors/` | Fetch resource data, return boto3-shaped dicts | **Yes (only layer)** |
+| Engine | `app/core/engine.py` | Collect once, run every check, isolate failures, build `ScanResult` | No (delegates to collector) |
+| Scoring | `app/core/scoring.py` | 0-100 score from FAIL/PASS weights | No |
 | Checks | `app/checks/` | Evaluate data, produce `Finding`s | No |
 | Reporting | `app/reporting/` | Render scan results | Writes reports (later) |
 
@@ -68,6 +78,41 @@ Consequences:
 This rule is enforced automatically by a test that parses every module
 outside `app/collectors/` and fails if any imports `boto3`/`botocore`.
 
+## Audit engine
+
+`AuditEngine` receives a collector, collects every resource type **once**
+(`s3_buckets`, `security_groups` per region, `iam_users`) and runs every
+registered check against that same data.
+
+Failure isolation:
+
+- A check that raises is recorded in `ScanResult.errors` with its id and the
+  exception type, and the scan continues with the other checks.
+- A resource type that cannot be collected is recorded as a collector error;
+  only the checks that need it are skipped.
+- Errors exposed in the result never include exception messages (which may
+  contain paths or raw data); full details go to the server log.
+
+Findings are sorted (FAIL first, then by severity), the summary and score are
+computed, and the complete `ScanResult` is returned.
+
+## Score
+
+```
+score = 100 * (1 - failed_weight / evaluated_weight)
+```
+
+FAIL findings weigh their own severity; PASS findings weigh their check's
+default severity; NOT_APPLICABLE and ERROR are excluded. If nothing was
+evaluated the score is `null`, not 100. See `app/core/scoring.py` and the
+limitations in [LIMITATIONS.md](LIMITATIONS.md).
+
+## Stateless API
+
+`POST /api/scan` runs a scan and returns the full `ScanResult`; nothing is
+stored on the server. `GET /api/checks` returns the check catalog. Modes
+without a collector (`localstack`, `aws`) answer `501 Not Implemented`.
+
 ## Zero-cost constraint
 
 CloudGuard is designed to be built and evaluated without any AWS account or
@@ -91,6 +136,10 @@ class Check(Protocol):
 
 Checks register through `@registry.register`; duplicate ids raise an error at
 import time.
+
+`app/checks/__init__.py` imports each check module explicitly (no directory
+scanning), so the set of active checks is visible in one place and a broken
+check fails at import time. The catalog is in [CHECKS.md](CHECKS.md).
 
 ### Check id convention
 
@@ -118,8 +167,9 @@ fields, so malformed data fails loudly instead of being silently dropped.
 
 ## Phase map (architecture-relevant)
 
-- Phase 2 (current): models, registry, collector contract, health API.
-- Phase 3: `MockCollector` (fixtures), first checks, scoring.
+- Phase 2: models, registry, collector contract, health API.
+- Phase 3 (current): `MockCollector` (fixtures), first three checks, engine,
+  scoring, scan and catalog API.
 - Phase 8: `AWSCollector` (boto3, read-only).
 
 The planned frontend is plain HTML/CSS/JavaScript with no build step and no
