@@ -25,6 +25,7 @@ flowchart LR
 
     subgraph Out["Output"]
         API[FastAPI<br/>POST /api/scan<br/>GET /api/checks]
+        UI[Dashboard<br/>static HTML/CSS/JS<br/>served at /]
         REP[reporting/<br/>planned]
     end
 
@@ -40,6 +41,7 @@ flowchart LR
     F --> ENG
     SC --> ENG
     ENG -- "ScanResult" --> API
+    UI -- "fetch (same origin)" --> API
     ENG -.-> REP
 ```
 
@@ -54,6 +56,7 @@ flowchart LR
 | Collectors | `app/collectors/` | Fetch resource data, return boto3-shaped dicts | **Yes (only layer)** |
 | Engine | `app/core/engine.py` | Collect once, run every check, isolate failures, build `ScanResult` | No (delegates to collector) |
 | Scoring | `app/core/scoring.py` | 0-100 score from FAIL/PASS weights | No |
+| Dashboard | `frontend/` | Static UI: renders the ScanResult, filters in the browser | Same-origin `fetch` only |
 | Checks | `app/checks/` | Evaluate data, produce `Finding`s | No |
 | Reporting | `app/reporting/` | Render scan results | Writes reports (later) |
 
@@ -113,6 +116,29 @@ limitations in [LIMITATIONS.md](LIMITATIONS.md).
 stored on the server. `GET /api/checks` returns the check catalog. Modes
 without a collector (`localstack`, `aws`) answer `501 Not Implemented`.
 
+## Web dashboard
+
+`frontend/` is plain HTML, CSS and native ES modules: no framework, no Node,
+no build step. The FastAPI process serves it (`GET /` plus `StaticFiles` on
+`/css` and `/js`; deliberately no catch-all mount, so `/api/*` keeps its own
+404/405 behaviour).
+
+| File | Responsibility |
+|------|----------------|
+| `js/api.js` | HTTP client, turns status codes (e.g. 501) into readable errors |
+| `js/state.js` | Last ScanResult in memory, filters, sorting, derived counts |
+| `js/charts.js` | Hand-written SVG donut (stroke-dasharray) and bar chart |
+| `js/table.js` | Findings table, filters, expandable detail |
+| `js/dom.js` | DOM helpers that only insert data as text |
+| `js/app.js` | Hash routing, scan flow, dashboard and catalog rendering |
+
+Design rules: the browser keeps the last result in memory only (no
+`localStorage`, matching the stateless API); data from the API is never
+inserted as HTML; a Content-Security-Policy restricts every script, style,
+image and connection to the same origin, so the UI works offline. Tests in
+`backend/tests/test_frontend.py` enforce the no-external-resource and
+no-unsafe-DOM rules.
+
 ## Zero-cost constraint
 
 CloudGuard is designed to be built and evaluated without any AWS account or
@@ -168,8 +194,9 @@ fields, so malformed data fails loudly instead of being silently dropped.
 ## Phase map (architecture-relevant)
 
 - Phase 2: models, registry, collector contract, health API.
-- Phase 3 (current): `MockCollector` (fixtures), first three checks, engine,
-  scoring, scan and catalog API.
+- Phase 3: `MockCollector` (fixtures), first three checks, engine, scoring,
+  scan and catalog API.
+- Phase 4 (current): static web dashboard served by the API.
 - Phase 8: `AWSCollector` (boto3, read-only).
 
 The planned frontend is plain HTML/CSS/JavaScript with no build step and no

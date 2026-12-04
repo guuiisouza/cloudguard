@@ -71,9 +71,23 @@ python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # Linux/macOS:  source .venv/bin/activate
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+```
 
+One command starts the API **and** the web dashboard (served by the same
+process, no Node or build step):
+
+```bash
 cd backend
-uvicorn app.main:app --reload     # then open http://127.0.0.1:8000/docs
+uvicorn app.main:app --reload
+```
+
+Open <http://127.0.0.1:8000/> and click **Run scan**. The dashboard makes no
+request outside this server and works offline. The interactive API docs are at
+`/docs` (they load Swagger UI from a CDN, so they need internet access).
+
+Development checks, also from `backend/`:
+
+```bash
 pytest --cov=app                  # run the tests
 ruff check .                      # lint
 python -m bandit -r app           # static security analysis
@@ -141,9 +155,18 @@ Configuration is optional: copy `.env.example` to `.env` and adjust the
 
 ## Project status
 
-In development: **Phase 3, audit engine working end to end on simulated data**.
+In development: **Phase 4, web dashboard on top of the audit engine**.
 
 Implemented:
+
+- Web dashboard (plain HTML/CSS/JavaScript modules, no framework, no build
+  step, no external resources):
+  - Dashboard: score, totals, severity donut and per-service bars (hand-written
+    SVG with text equivalents)
+  - Findings: table sorted by severity, combinable filters, expandable detail
+    with raw evidence, remediation, copyable CLI command and false-positive note
+  - Checks catalog and About page; persistent demo-mode banner
+  - Keyboard navigable, severity always shown as text plus color, responsive
 
 - Three security checks (catalog in [docs/CHECKS.md](docs/CHECKS.md)):
   - `CG-S3-001` S3 bucket allows public access (policy, ACL, Block Public Access)
@@ -159,7 +182,8 @@ Implemented:
 - FastAPI app factory with CORS and a sanitized error handler
 - Typed configuration via `CLOUDGUARD_*` environment variables
 - Pydantic v2 domain models and a pluggable check registry
-- 165 automated tests (99% coverage), linting and security scanning
+- 194 automated tests, linting and security scanning, including guards that
+  keep the frontend free of external resources and unsafe DOM APIs
 
 ## Roadmap
 
@@ -169,7 +193,7 @@ Implemented:
 | Demo collector (fixtures) and first S3 / Security Group / IAM checks | Done |
 | Audit engine and risk score | Done |
 | Reports (export) | Planned |
-| Web frontend | Planned |
+| Web dashboard | Done |
 | Docker and LocalStack | Planned |
 | CI pipeline (GitHub Actions) | Planned |
 | Terraform examples (`plan` only) | Planned |
@@ -182,6 +206,10 @@ Implemented:
 - Unhandled errors return a generic message with an error id; stack traces
   stay in the server log.
 - Interactive API docs are disabled when `CLOUDGUARD_ENVIRONMENT=production`.
+- The dashboard is served with a strict Content-Security-Policy (same-origin
+  only, no inline code) plus `nosniff`, `no-referrer` and frame denial.
+- Data shown in the dashboard is inserted as text, never as HTML: resource
+  names and policies from an audited account cannot inject markup.
 - The code is scanned with bandit and dependencies with pip-audit.
 - Checks may cite public guidance (e.g. CIS AWS Foundations Benchmark) as
   technical references. This does not mean compliance with that guidance.

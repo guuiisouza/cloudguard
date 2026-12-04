@@ -21,6 +21,7 @@ from app import __version__
 # backend/app/config.py -> parents[2] is the repository root.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+_DEFAULT_FRONTEND_DIR = _REPO_ROOT / "frontend"
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -47,6 +48,8 @@ class Settings(BaseSettings):
     # Accepts a comma-separated string or a JSON list in the env var.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     fixtures_dir: Path = _DEFAULT_FIXTURES_DIR
+    # Static dashboard served at "/". Not mounted if the directory is absent.
+    frontend_dir: Path = _DEFAULT_FRONTEND_DIR
 
     @field_validator("log_level", mode="before")
     @classmethod

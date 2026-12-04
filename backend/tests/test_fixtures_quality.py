@@ -48,6 +48,14 @@ def test_every_failure_is_actionable(demo_result):
             assert finding.remediation.cli_command, finding.resource_id
 
 
+def test_demo_fixtures_produce_exactly_19_findings(demo_result):
+    """Pins the size of the demo. Changing the fixtures must update this on purpose."""
+    assert len(demo_result.findings) == 19
+    assert demo_result.summary.by_status[FindingStatus.FAIL] == 11
+    assert demo_result.summary.by_status[FindingStatus.PASS] == 7
+    assert demo_result.summary.by_status[FindingStatus.NOT_APPLICABLE] == 1
+
+
 def test_demo_uses_the_placeholder_account(demo_result):
     assert demo_result.account_id == "000000000000"
     assert {f.account_id for f in demo_result.findings} == {"000000000000"}

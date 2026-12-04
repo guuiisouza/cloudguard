@@ -3,7 +3,7 @@
 This document is intentionally honest about what CloudGuard does **not** do.
 It is updated as the project evolves.
 
-## Current state (Phase 3)
+## Current state (Phase 4)
 
 - **Demo mode with simulated data only.** There is no AWS account behind this
   project. Scans run against JSON fixtures that imitate boto3 responses;
@@ -26,6 +26,18 @@ It is updated as the project evolves.
 - **Finding identity** is derived from `check_id + resource_id`. Two accounts
   with a resource of the same name would produce the same `finding_id`;
   multi-account support would need the account id in the hash.
+
+## Web dashboard
+
+- **Results are lost on reload.** The page keeps the last scan in memory only,
+  by design (stateless API, no browser storage).
+- **No column sorting or text search** in the findings table yet; it is sorted
+  by severity and filtered by severity, service and status.
+- **`/docs` is not offline.** FastAPI's interactive docs load Swagger UI from
+  a CDN; the dashboard itself makes no external request.
+- **Single scan at a time**, no comparison between scans.
+- Browser support targets current evergreen browsers (native ES modules,
+  `CSS.escape`, Clipboard API with a manual-copy fallback).
 
 ## Security score
 

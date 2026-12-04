@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudGuard - AWS Security Auditor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="demo-banner" role="note" aria-label="Demonstration mode">
+    <strong id="banner-label">DEMO MODE</strong>
+    <span id="banner-text">All data is simulated. No AWS account is connected and every resource shown is fictional.</span>
+  </div>
+
+  <div class="shell">
+    <nav class="sidebar" aria-label="Primary">
+      <div class="brand">
+        <span class="brand-name">CloudGuard</span>
+        <span class="meta">AWS Security Auditor</span>
+      </div>
+      <ul class="nav">
+        <li><a href="#/dashboard" data-route="dashboard">Dashboard</a></li>
+        <li><a href="#/findings" data-route="findings">Findings</a></li>
+        <li><a href="#/checks" data-route="checks">Checks</a></li>
+        <li>
+          <span class="nav-disabled" aria-disabled="true" title="Reports are not available yet">
+            Reports <span class="tag">soon</span>
+          </span>
+        </li>
+        <li><a href="#/about" data-route="about">About</a></li>
+      </ul>
+      <dl class="sidebar-foot kv">
+        <dt>Mode</dt><dd id="health-mode">-</dd>
+        <dt>Version</dt><dd id="health-version">-</dd>
+        <dt>API</dt><dd id="health-status">checking</dd>
+      </dl>
+    </nav>
+
+    <main id="main" class="content" tabindex="-1">
+      <header class="topbar">
+        <h1 id="view-title" tabindex="-1">Dashboard</h1>
+        <span id="scan-meta" class="meta"></span>
+        <button id="run-scan" class="btn btn-primary" type="button">Run scan</button>
+      </header>
+
+      <div id="alert" class="alert" role="alert" hidden>
+        <div class="alert-body">
+          <strong id="alert-title">Scan failed</strong>
+          <p id="alert-message"></p>
+        </div>
+        <button id="alert-close" class="btn btn-small" type="button">Dismiss</button>
+      </div>
+
+      <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
+
+      <!-- Dashboard ---------------------------------------------------- -->
+      <section id="view-dashboard" class="view" data-view="dashboard" aria-labelledby="view-title">
+        <div class="empty-state" data-empty>
+          <h2>No scan has been run in this session</h2>
+          <p>
+            CloudGuard keeps no results on the server: each scan is returned to this
+            page and kept only in memory until you close or reload it. Run a scan of
+            the simulated demo environment to see its findings, risk score and
+            distribution by severity and service.
+          </p>
+          <button class="btn btn-primary" type="button" data-action="scan">Run scan</button>
+        </div>
+
+        <div data-filled hidden class="view">
+          <div id="scan-errors" class="alert alert-warning" role="status" hidden>
+            <div class="alert-body">
+              <strong>Partial result</strong>
+              <p class="meta">Some checks or collectors failed; their findings are missing:</p>
+              <ul id="scan-errors-list" class="mono"></ul>
+            </div>
+          </div>
+
+          <div class="grid-kpi">
+            <div class="panel kpi">
+              <span class="kpi-label" id="kpi-score-label">Security score</span>
+              <span class="kpi-value" aria-describedby="kpi-score-help">
+                <span id="kpi-score">-</span><span class="kpi-unit"> / 100</span>
+              </span>
+              <span class="kpi-help" id="kpi-score-help">
+                Higher is better. 100 &times; (1 &minus; failed weight / evaluated weight);
+                relative to this scan only. "n/a" means nothing was evaluated.
+              </span>
+            </div>
+            <div class="panel kpi">
+              <span class="kpi-label">Total findings</span>
+              <span class="kpi-value" id="kpi-total">-</span>
+              <span class="kpi-help" id="kpi-total-help"></span>
+            </div>
+            <div class="panel kpi">
+              <span class="kpi-label">Failed</span>
+              <span class="kpi-value" id="kpi-fail">-</span>
+              <span class="kpi-help" id="kpi-fail-help"></span>
+            </div>
+            <div class="panel kpi">
+              <span class="kpi-label">Passed</span>
+              <span class="kpi-value" id="kpi-pass">-</span>
+              <span class="kpi-help">Resources evaluated with no issue found.</span>
+            </div>
+          </div>
+
+          <div class="grid-charts">
+            <section class="panel" aria-labelledby="sev-chart-title">
+              <div class="panel-header">
+                <h2 id="sev-chart-title">Failed findings by severity</h2>
+              </div>
+              <div class="chart-row">
+                <div id="severity-donut"></div>
+                <ul id="severity-legend" class="legend" aria-label="Failed findings by severity"></ul>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="svc-chart-title">
+              <div class="panel-header">
+                <h2 id="svc-chart-title">Findings by AWS service</h2>
+                <span class="meta">bar = failed by severity, then passed</span>
+              </div>
+              <div id="service-bars"></div>
+            </section>
+          </div>
+
+          <section class="panel" aria-labelledby="top-title">
+            <div class="panel-header">
+              <h2 id="top-title">Most severe findings</h2>
+              <a href="#/findings">View all findings</a>
+            </div>
+            <ol id="top-findings" class="top-list"></ol>
+          </section>
+        </div>
+      </section>
+
+      <!-- Findings ------------------------------------------------------- -->
+      <section id="view-findings" class="view" data-view="findings" aria-labelledby="view-title" hidden>
+        <div class="empty-state" data-empty>
+          <h2>No findings to show yet</h2>
+          <p>Findings appear here after a scan. Run a scan of the simulated demo environment to review them.</p>
+          <button class="btn btn-primary" type="button" data-action="scan">Run scan</button>
+        </div>
+
+        <div data-filled hidden class="view">
+          <form class="filters panel" id="filters" aria-label="Filter findings">
+            <label class="field">Severity
+              <select id="filter-severity" name="severity"><option value="">All severities</option></select>
+            </label>
+            <label class="field">Service
+              <select id="filter-service" name="service"><option value="">All services</option></select>
+            </label>
+            <label class="field">Status
+              <select id="filter-status" name="status"><option value="">All statuses</option></select>
+            </label>
+            <button class="btn" type="reset" id="filters-clear">Clear filters</button>
+            <span class="result-count num" id="result-count" role="status" aria-live="polite"></span>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table" aria-describedby="result-count">
+              <caption class="visually-hidden">Findings, sorted by severity (most severe first)</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-toggle"><span class="visually-hidden">Details</span></th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Check</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Resource</th>
+                  <th scope="col">Region</th>
+                </tr>
+              </thead>
+              <tbody id="findings-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Checks --------------------------------------------------------- -->
+      <section id="view-checks" class="view" data-view="checks" aria-labelledby="view-title" hidden>
+        <p class="meta">
+          Checks registered in the running backend (<code>GET /api/checks</code>). Each one
+          documents its references and the situations in which it can be wrong.
+        </p>
+        <div id="checks-list" class="view"></div>
+      </section>
+
+      <!-- About ---------------------------------------------------------- -->
+      <section id="view-about" class="view" data-view="about" aria-labelledby="view-title" hidden>
+        <div class="panel prose">
+          <h2>What CloudGuard is</h2>
+          <p>
+            CloudGuard is an AWS security auditor: it inspects cloud configuration data,
+            flags insecure settings in S3, security groups and IAM, rates each issue by
+            severity and explains how to fix it, with the raw evidence behind every finding.
+          </p>
+          <p>
+            Checks never talk to AWS directly. Collectors gather data in the shape the AWS
+            SDK returns, and checks evaluate it as pure logic. That is why the same checks
+            run against the demo data and, in the future, against a real account.
+          </p>
+
+          <h2>Zero cost, simulated data</h2>
+          <p>
+            This project runs without any AWS account. The current mode reads fictional
+            data (account <code>000000000000</code>) from local files. No cloud resource is
+            created, read or modified, and this page makes no request outside the
+            CloudGuard server.
+          </p>
+
+          <h2>Disclaimer</h2>
+          <p>
+            CloudGuard is an educational and portfolio project. It is not a certified
+            security, audit or compliance product. Its findings are informational only and
+            do not replace a professional security assessment. A clean result does not
+            prove that an environment is secure.
+          </p>
+
+          <h2 id="limitations">Limitations</h2>
+          <ul>
+            <li>Only simulated data: there is no real AWS integration yet.</li>
+            <li>Three checks only (S3 public access, security group ingress, IAM console MFA).</li>
+            <li>
+              Every check can produce false positives. Each finding carries its own
+              false-positive note, and the <a href="#/checks">Checks</a> page lists them per check.
+            </li>
+            <li>
+              The score is relative to the resources evaluated in one scan; it is not
+              comparable between environments of different sizes.
+            </li>
+            <li>No authentication: run the server locally only.</li>
+            <li>Results live only in this page's memory and disappear on reload.</li>
+          </ul>
+          <p class="meta">
+            Full details in the repository: <code>docs/LIMITATIONS.md</code> and
+            <code>docs/CHECKS.md</code>.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

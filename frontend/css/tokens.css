@@ -1,0 +1,52 @@
+/* Design tokens. Every color, size and timing used by the UI comes from here. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces and text */
+  --bg: #0E0F11;
+  --surface: #16181B;
+  --surface-2: #1C1F23;
+  --border: #24272B;
+  --text: #E6E7E9;
+  --text-muted: #9BA0A6;
+  /* Interactive elements only (focus, links, primary button). Never decorative. */
+  --accent: #3FA796;
+
+  /* Derived tokens (not in the base palette):
+     --border-control: form control outline, needs 3:1 against the panel
+     --on-fill: dark text drawn on top of a severity/status/accent fill */
+  --border-control: #6B7078;
+  --on-fill: #0E0F11;
+
+  /* Severity: the real color language of the interface.
+     Always paired with a text label, never the only carrier of meaning. */
+  --sev-critical: #E05252;
+  --sev-high: #E08C3C;
+  --sev-medium: #D9B23C;
+  --sev-low: #4F8FC0;
+  --sev-info: #7A8089;
+  --status-pass: #4B9E6A;
+
+  /* Typography: native stacks, no web fonts */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-table: 14px;
+  --fs-meta: 13px;
+  --fs-small: 12px;
+  --fs-h1: 18px;
+  --fs-h2: 15px;
+  --fs-kpi: 28px;
+
+  /* Geometry */
+  --radius: 4px;       /* hard limit: never above 6px */
+  --radius-lg: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --sidebar-width: 208px;
+
+  /* Motion: transitions only on hover/focus, never above 150ms */
+  --transition: 120ms ease-out;
+}

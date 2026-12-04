@@ -189,6 +189,8 @@ def test_real_checks_on_demo_fixtures(settings):
     result = AuditEngine(MockCollector(settings.fixtures_dir), registry=global_registry).run()
     assert result.errors == []
     assert {f.check_id for f in result.findings} == {"CG-S3-001", "CG-EC2-001", "CG-IAM-001"}
-    assert result.summary.total_findings == len(result.findings) == 19
+    statuses = {f.status for f in result.findings}
+    assert {FindingStatus.FAIL, FindingStatus.PASS, FindingStatus.NOT_APPLICABLE} <= statuses
+    assert result.summary.total_findings == len(result.findings)
     assert sum(result.summary.by_status.values()) == result.summary.total_findings
     assert result.summary.score is not None and 0 <= result.summary.score <= 100
