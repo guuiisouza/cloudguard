@@ -74,6 +74,8 @@ class IamUserMfaCheck:
         tags=["iam", "identity", "mfa", "authentication"],
     )
 
+    required_data = ("iam_users",)
+
     def run(self, data: CollectedData) -> list[Finding]:
         return [self._evaluate(user) for user in data["iam_users"]]
 

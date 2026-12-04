@@ -1,0 +1,59 @@
+[
+  {
+    "Name": "acme-org-audit",
+    "S3BucketName": "acme-audit-logs-000000000000",
+    "S3KeyPrefix": "cloudtrail",
+    "IncludeGlobalServiceEvents": true,
+    "IsMultiRegionTrail": true,
+    "HomeRegion": "us-east-1",
+    "TrailARN": "arn:aws:cloudtrail:us-east-1:000000000000:trail/acme-org-audit",
+    "LogFileValidationEnabled": true,
+    "CloudWatchLogsLogGroupArn": "arn:aws:logs:us-east-1:000000000000:log-group:acme-cloudtrail:*",
+    "CloudWatchLogsRoleArn": "arn:aws:iam::000000000000:role/acme-cloudtrail-to-cwl",
+    "KmsKeyId": "arn:aws:kms:us-east-1:000000000000:key/00000000-0000-0000-0000-000000000099",
+    "HasCustomEventSelectors": false,
+    "HasInsightSelectors": false,
+    "IsOrganizationTrail": false,
+    "TrailStatus": {
+      "IsLogging": true,
+      "LatestDeliveryTime": "2026-12-04T07:55:00+00:00",
+      "StartLoggingTime": "2022-03-01T10:00:00+00:00",
+      "LatestDigestDeliveryTime": "2026-12-04T07:00:00+00:00"
+    }
+  },
+  {
+    "Name": "acme-legacy-sa",
+    "S3BucketName": "acme-legacy-trail-sa",
+    "IncludeGlobalServiceEvents": false,
+    "IsMultiRegionTrail": false,
+    "HomeRegion": "sa-east-1",
+    "TrailARN": "arn:aws:cloudtrail:sa-east-1:000000000000:trail/acme-legacy-sa",
+    "LogFileValidationEnabled": false,
+    "HasCustomEventSelectors": false,
+    "HasInsightSelectors": false,
+    "IsOrganizationTrail": false,
+    "TrailStatus": {
+      "IsLogging": true,
+      "LatestDeliveryTime": "2026-12-04T07:50:00+00:00",
+      "StartLoggingTime": "2020-06-15T12:00:00+00:00"
+    }
+  },
+  {
+    "Name": "acme-debug-trail",
+    "S3BucketName": "acme-debug-trail-logs",
+    "IncludeGlobalServiceEvents": true,
+    "IsMultiRegionTrail": false,
+    "HomeRegion": "us-east-1",
+    "TrailARN": "arn:aws:cloudtrail:us-east-1:000000000000:trail/acme-debug-trail",
+    "LogFileValidationEnabled": true,
+    "HasCustomEventSelectors": true,
+    "HasInsightSelectors": false,
+    "IsOrganizationTrail": false,
+    "TrailStatus": {
+      "IsLogging": false,
+      "LatestDeliveryTime": "2025-10-02T18:20:00+00:00",
+      "StartLoggingTime": "2025-09-30T09:00:00+00:00",
+      "StopLoggingTime": "2025-10-02T18:21:00+00:00"
+    }
+  }
+]

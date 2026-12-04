@@ -21,7 +21,8 @@ from typing import Any, Protocol, TypeVar, runtime_checkable
 from app.core.models import CheckMetadata, Finding
 
 # Normalized output of a collector, keyed by resource kind
-# (e.g. {"s3_buckets": [...], "security_groups": [...], "iam_users": [...]}).
+# (e.g. {"s3_buckets": [...], "security_groups": {region: [...]}, ...}) plus
+# the "account_id" of the scanned account (may be None).
 CollectedData = Mapping[str, Any]
 
 
@@ -30,6 +31,11 @@ class Check(Protocol):
     """Contract every security check must satisfy (structural typing)."""
 
     metadata: CheckMetadata
+    # Optional (not enforced by the protocol): keys of the collected data this
+    # check reads, e.g. ("ebs_volumes",). If any of them could not be
+    # collected, the engine skips the check and records why, instead of
+    # letting it fail on a missing key.
+    #     required_data: tuple[str, ...]
 
     def run(self, data: CollectedData) -> list[Finding]:
         """Evaluate the collected data and return findings. Must not do I/O."""

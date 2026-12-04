@@ -181,6 +181,8 @@ class S3PublicAccessCheck:
         tags=["s3", "data-exposure", "public-access"],
     )
 
+    required_data = ("s3_buckets",)
+
     def run(self, data: CollectedData) -> list[Finding]:
         return [self._evaluate(bucket) for bucket in data["s3_buckets"]]
 

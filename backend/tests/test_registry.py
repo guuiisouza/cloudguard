@@ -111,7 +111,8 @@ def test_global_registry_holds_the_explicitly_imported_checks():
     import app.checks  # noqa: F401  (explicit imports register the checks)
 
     assert [c.metadata.id for c in registry.list_checks()] == [
-        "CG-EC2-001", "CG-IAM-001", "CG-S3-001",
+        "CG-CLOUDTRAIL-001", "CG-EC2-001", "CG-EC2-002", "CG-IAM-001", "CG-IAM-002",
+        "CG-S3-001",
     ]
 
 

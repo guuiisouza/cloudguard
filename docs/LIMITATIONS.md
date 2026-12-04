@@ -3,7 +3,7 @@
 This document is intentionally honest about what CloudGuard does **not** do.
 It is updated as the project evolves.
 
-## Current state (Phase 5)
+## Current state (Phase 6)
 
 - **Demo mode with simulated data only.** There is no AWS account behind this
   project. Scans run against JSON fixtures that imitate boto3 responses;
@@ -11,9 +11,13 @@ It is updated as the project evolves.
 - **No real AWS integration yet.** `scan_mode=localstack` and `scan_mode=aws`
   are accepted by the configuration but `POST /api/scan` answers
   `501 Not Implemented` for them. A read-only AWS collector is planned.
-- **Only three checks.** S3 public access, security group ingress and IAM
-  console MFA. Many relevant areas (encryption, logging, key rotation, ...)
-  are not covered yet.
+- **Six checks.** S3 public access, security group ingress, IAM console
+  MFA, permissive customer managed IAM policies, unencrypted EBS volumes and
+  CloudTrail configuration. Many areas (key rotation, RDS, KMS, VPC flow
+  logs, GuardDuty, ...) are not covered yet.
+- **One account per scan.** `CG-CLOUDTRAIL-001` emits one account-level
+  finding whose `resource_id` is the account id; multi-account scans would
+  need the collector to provide one `account_id` per data set.
 - **Demo regions are fixed** to `us-east-1` and `sa-east-1`;
   `CLOUDGUARD_AWS_REGION` is not used in demo mode.
 - **No authentication or authorization.** The API is meant to run locally.
@@ -113,3 +117,6 @@ in [CHECKS.md](CHECKS.md).
 | CG-S3-001 | Buckets public by design (static website, open dataset). Policy `Condition` blocks (`aws:SourceIp`, `aws:PrincipalOrgID`, `aws:SourceVpce`) are not interpreted. Account-level Block Public Access is ignored, and public grants already neutralized by `IgnorePublicAcls`/`RestrictPublicBuckets` are still reported. |
 | CG-EC2-001 | Ports 80/443 open on a public web front end are expected (reported as LOW). Security groups not attached to any resource are reported the same way. Compensating controls (NACL, WAF, load balancer in front) are not evaluated. |
 | CG-IAM-001 | Break-glass accounts with out-of-band hardware MFA. Environments using IAM Identity Center or federation, where MFA is enforced by the identity provider. Admin rights inherited from groups or inline policies are not detected (possible under-rating). |
+| CG-IAM-002 | AWS managed policies (e.g. `AdministratorAccess`) are deliberately not evaluated: they are legitimate as policies, the risk is who they are attached to (another check). `Condition` blocks are not interpreted, so a wildcard limited by IP, MFA or organization is still reported. Unattached policies are reported as latent risk. Inline policies, boundaries, SCPs, partial wildcards (`s3:Get*`) and wildcard role ARNs are not evaluated (possible false negatives). |
+| CG-EC2-002 | Encryption at rest does not protect against access through the instance's operating system nor against compromised credentials allowed to use the volume or KMS key. Volumes created before encryption by default may be in a planned migration. The KMS key type is not evaluated. |
+| CG-CLOUDTRAIL-001 | Accounts audited centrally by an AWS Organizations trail in a log archive account do not need a local trail. A single stopped trail produces two findings (trail CRITICAL, account HIGH) for one root cause. Bucket policy, encryption, CloudWatch Logs, data events and actual delivery are not checked. |

@@ -35,9 +35,28 @@ def test_demo_has_pass_and_not_applicable(demo_result, status):
     assert any(f.status is status for f in demo_result.findings)
 
 
-def test_every_check_produces_a_pass(demo_result):
-    passing = {f.check_id for f in demo_result.findings if f.status is FindingStatus.PASS}
-    assert passing == {"CG-S3-001", "CG-EC2-001", "CG-IAM-001"}
+ALL_CHECKS = {"CG-S3-001", "CG-EC2-001", "CG-EC2-002", "CG-IAM-001", "CG-IAM-002",
+              "CG-CLOUDTRAIL-001"}
+
+
+@pytest.mark.parametrize("status", [FindingStatus.PASS, FindingStatus.FAIL])
+def test_every_check_produces_a_pass_and_a_fail(demo_result, status):
+    checks = {f.check_id for f in demo_result.findings if f.status is status}
+    assert checks == ALL_CHECKS
+
+
+@pytest.mark.parametrize(
+    ("check_id", "severities"),
+    [
+        ("CG-IAM-002", {Severity.CRITICAL, Severity.HIGH}),
+        ("CG-EC2-002", {Severity.HIGH, Severity.MEDIUM}),
+        ("CG-CLOUDTRAIL-001", {Severity.CRITICAL, Severity.MEDIUM}),
+    ],
+)
+def test_new_checks_show_their_severities(demo_result, check_id, severities):
+    found = {f.severity for f in demo_result.findings
+             if f.check_id == check_id and f.status is FindingStatus.FAIL}
+    assert found == severities
 
 
 def test_every_failure_is_actionable(demo_result):
@@ -48,11 +67,11 @@ def test_every_failure_is_actionable(demo_result):
             assert finding.remediation.cli_command, finding.resource_id
 
 
-def test_demo_fixtures_produce_exactly_19_findings(demo_result):
+def test_demo_fixtures_produce_exactly_34_findings(demo_result):
     """Pins the size of the demo. Changing the fixtures must update this on purpose."""
-    assert len(demo_result.findings) == 19
-    assert demo_result.summary.by_status[FindingStatus.FAIL] == 11
-    assert demo_result.summary.by_status[FindingStatus.PASS] == 7
+    assert len(demo_result.findings) == 34
+    assert demo_result.summary.by_status[FindingStatus.FAIL] == 20
+    assert demo_result.summary.by_status[FindingStatus.PASS] == 13
     assert demo_result.summary.by_status[FindingStatus.NOT_APPLICABLE] == 1
 
 

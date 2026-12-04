@@ -25,12 +25,9 @@ from app.core.scoring import calculate_score
 
 logger = logging.getLogger("cloudguard.engine")
 
-# Which collected data each service's checks need.
-SERVICE_DATA_KEYS = {
-    "s3": "s3_buckets",
-    "ec2": "security_groups",
-    "iam": "iam_users",
-}
+# Context added to the collected data next to the resources. It is not
+# collected (it cannot fail), so it never appears in ``required_data``.
+ACCOUNT_ID_KEY = "account_id"
 
 # FAIL first, then most severe, then stable ordering by check and resource.
 _STATUS_ORDER = {
@@ -65,15 +62,16 @@ class AuditEngine:
 
     def collect(self) -> tuple[dict[str, Any], list[str]]:
         """Collect every resource type once. Returns (data, errors)."""
+        collector = self._collector
         sources: dict[str, Callable[[], Any]] = {
-            "s3_buckets": self._collector.s3_buckets,
-            "security_groups": lambda: {
-                region: self._collector.security_groups(region)
-                for region in self._collector.regions
-            },
-            "iam_users": self._collector.iam_users,
+            "s3_buckets": collector.s3_buckets,
+            "security_groups": lambda: self._per_region(collector.security_groups),
+            "ebs_volumes": lambda: self._per_region(collector.ebs_volumes),
+            "iam_users": collector.iam_users,
+            "iam_policies": collector.iam_policies,
+            "cloudtrail_trails": collector.cloudtrail_trails,
         }
-        data: dict[str, Any] = {}
+        data: dict[str, Any] = {ACCOUNT_ID_KEY: collector.account_id}
         errors: list[str] = []
         for key, fetch in sources.items():
             try:
@@ -82,6 +80,10 @@ class AuditEngine:
                 logger.exception("collection failed for %s", key)
                 errors.append(f"collector: failed to collect {key} ({type(exc).__name__})")
         return data, errors
+
+    def _per_region(self, fetch: Callable[[str], Any]) -> dict[str, Any]:
+        """Call a regional collector method once per configured region."""
+        return {region: fetch(region) for region in self._collector.regions}
 
     def run(self) -> ScanResult:
         started_at = self._clock()
@@ -117,9 +119,10 @@ class AuditEngine:
     @staticmethod
     def _run_check(check: Check, data: dict[str, Any], errors: list[str]) -> list[Finding]:
         check_id = check.metadata.id
-        required = SERVICE_DATA_KEYS.get(check.metadata.service)
-        if required is not None and required not in data:
-            errors.append(f"{check_id}: skipped, required data '{required}' unavailable")
+        missing = [key for key in getattr(check, "required_data", ()) if key not in data]
+        if missing:
+            errors.append(f"{check_id}: skipped, required data "
+                          f"{', '.join(repr(k) for k in missing)} unavailable")
             return []
         try:
             result = check.run(data)

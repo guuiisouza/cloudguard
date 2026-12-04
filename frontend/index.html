@@ -291,7 +291,10 @@
           <h2 id="limitations">Limitations</h2>
           <ul>
             <li>Only simulated data: there is no real AWS integration yet.</li>
-            <li>Three checks only (S3 public access, security group ingress, IAM console MFA).</li>
+            <li>
+              Six checks only: S3 public access, security group ingress, IAM console MFA,
+              permissive customer managed IAM policies, unencrypted EBS volumes and CloudTrail.
+            </li>
             <li>
               Every check can produce false positives. Each finding carries its own
               false-positive note, and the <a href="#/checks">Checks</a> page lists them per check.

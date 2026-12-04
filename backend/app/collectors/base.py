@@ -88,3 +88,49 @@ class BaseCollector(ABC):
         - ``LoginProfile``: from ``get_login_profile`` (``None`` if no console access)
         - ``AttachedPolicies``: from ``list_attached_user_policies``
         """
+
+    @abstractmethod
+    def iam_policies(self) -> list[ResourceDict]:
+        """Return CUSTOMER managed IAM policies with their default version document.
+
+        Each item follows ``iam.list_policies(Scope="Local")["Policies"][i]``
+        (``PolicyName``, ``PolicyId``, ``Arn``, ``Path``, ``DefaultVersionId``,
+        ``AttachmentCount``, ``IsAttachable``, ``CreateDate``, ``UpdateDate``)
+        enriched with:
+
+        - ``PolicyVersion``: ``get_policy_version(PolicyArn=Arn,
+          VersionId=DefaultVersionId)["PolicyVersion"]`` (``Document``,
+          ``VersionId``, ``IsDefaultVersion``, ``CreateDate``). boto3 returns
+          ``Document`` already URL-decoded and parsed into a dict.
+
+        ``Scope="Local"`` excludes AWS managed policies on purpose: they are
+        maintained by AWS and are not something the account authored.
+        """
+
+    @abstractmethod
+    def ebs_volumes(self, region: str) -> list[ResourceDict]:
+        """Return ``ec2.describe_volumes()["Volumes"]`` for a region.
+
+        Items are returned exactly as boto3 returns them (``VolumeId``,
+        ``Size``, ``VolumeType``, ``State``, ``Encrypted``, ``KmsKeyId``,
+        ``AvailabilityZone``, ``CreateTime``, ``Attachments`` with ``InstanceId``,
+        ``Device`` and ``State``, ``Tags``...).
+        """
+
+    @abstractmethod
+    def cloudtrail_trails(self) -> list[ResourceDict]:
+        """Return every CloudTrail trail visible to the account, once each.
+
+        Each item follows ``cloudtrail.describe_trails()["trailList"][i]``
+        (``Name``, ``TrailARN``, ``HomeRegion``, ``IsMultiRegionTrail``,
+        ``LogFileValidationEnabled``, ``S3BucketName``, ``IsOrganizationTrail``,
+        ``KmsKeyId``...) enriched with:
+
+        - ``TrailStatus``: ``get_trail_status(Name=TrailARN)`` without
+          ``ResponseMetadata`` (``IsLogging``, ``LatestDeliveryTime``,
+          ``StartLoggingTime``, ``StopLoggingTime``...).
+
+        ``describe_trails`` is regional and lists multi-region trails in every
+        region ("shadow trails"); implementations query each configured region
+        and de-duplicate by ``TrailARN``. An empty list means "no trail".
+        """

@@ -159,6 +159,8 @@ class SecurityGroupOpenIngressCheck:
         tags=["ec2", "network", "exposure", "security-group"],
     )
 
+    required_data = ("security_groups",)
+
     def run(self, data: CollectedData) -> list[Finding]:
         findings = []
         for region, groups in data["security_groups"].items():

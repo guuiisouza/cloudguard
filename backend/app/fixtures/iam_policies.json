@@ -1,0 +1,188 @@
+[
+  {
+    "PolicyName": "AcmeOpsFullAccess",
+    "PolicyId": "ANPAEXAMPLE00000000001",
+    "Arn": "arn:aws:iam::000000000000:policy/AcmeOpsFullAccess",
+    "Path": "/",
+    "DefaultVersionId": "v2",
+    "AttachmentCount": 2,
+    "PermissionsBoundaryUsageCount": 0,
+    "IsAttachable": true,
+    "CreateDate": "2022-03-14T12:00:00+00:00",
+    "UpdateDate": "2023-01-09T09:30:00+00:00",
+    "PolicyVersion": {
+      "Document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "OpsEverything",
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "*"
+          }
+        ]
+      },
+      "VersionId": "v2",
+      "IsDefaultVersion": true,
+      "CreateDate": "2023-01-09T09:30:00+00:00"
+    }
+  },
+  {
+    "PolicyName": "AcmeDataPipelineS3",
+    "PolicyId": "ANPAEXAMPLE00000000002",
+    "Arn": "arn:aws:iam::000000000000:policy/data/AcmeDataPipelineS3",
+    "Path": "/data/",
+    "DefaultVersionId": "v1",
+    "AttachmentCount": 1,
+    "PermissionsBoundaryUsageCount": 0,
+    "IsAttachable": true,
+    "CreateDate": "2023-06-02T15:10:00+00:00",
+    "UpdateDate": "2023-06-02T15:10:00+00:00",
+    "PolicyVersion": {
+      "Document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "PipelineBuckets",
+            "Effect": "Allow",
+            "Action": ["s3:*"],
+            "Resource": "*"
+          },
+          {
+            "Sid": "PipelineLogs",
+            "Effect": "Allow",
+            "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+            "Resource": "arn:aws:logs:us-east-1:000000000000:log-group:/acme/pipeline:*"
+          }
+        ]
+      },
+      "VersionId": "v1",
+      "IsDefaultVersion": true,
+      "CreateDate": "2023-06-02T15:10:00+00:00"
+    }
+  },
+  {
+    "PolicyName": "AcmeCiDeployEc2",
+    "PolicyId": "ANPAEXAMPLE00000000003",
+    "Arn": "arn:aws:iam::000000000000:policy/ci/AcmeCiDeployEc2",
+    "Path": "/ci/",
+    "DefaultVersionId": "v3",
+    "AttachmentCount": 1,
+    "PermissionsBoundaryUsageCount": 0,
+    "IsAttachable": true,
+    "CreateDate": "2023-02-20T10:00:00+00:00",
+    "UpdateDate": "2024-04-11T08:45:00+00:00",
+    "PolicyVersion": {
+      "Document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "LaunchInstances",
+            "Effect": "Allow",
+            "Action": ["ec2:RunInstances", "ec2:CreateTags", "ec2:DescribeInstances"],
+            "Resource": "*"
+          },
+          {
+            "Sid": "AttachInstanceProfile",
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": "*"
+          }
+        ]
+      },
+      "VersionId": "v3",
+      "IsDefaultVersion": true,
+      "CreateDate": "2024-04-11T08:45:00+00:00"
+    }
+  },
+  {
+    "PolicyName": "AcmeDevelopersExceptIam",
+    "PolicyId": "ANPAEXAMPLE00000000004",
+    "Arn": "arn:aws:iam::000000000000:policy/AcmeDevelopersExceptIam",
+    "Path": "/",
+    "DefaultVersionId": "v1",
+    "AttachmentCount": 1,
+    "PermissionsBoundaryUsageCount": 0,
+    "IsAttachable": true,
+    "CreateDate": "2022-11-01T13:00:00+00:00",
+    "UpdateDate": "2022-11-01T13:00:00+00:00",
+    "PolicyVersion": {
+      "Document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "EverythingButIam",
+            "Effect": "Allow",
+            "NotAction": ["iam:*", "organizations:*"],
+            "Resource": "*"
+          }
+        ]
+      },
+      "VersionId": "v1",
+      "IsDefaultVersion": true,
+      "CreateDate": "2022-11-01T13:00:00+00:00"
+    }
+  },
+  {
+    "PolicyName": "AcmeReportsReadOnly",
+    "PolicyId": "ANPAEXAMPLE00000000005",
+    "Arn": "arn:aws:iam::000000000000:policy/AcmeReportsReadOnly",
+    "Path": "/",
+    "DefaultVersionId": "v1",
+    "AttachmentCount": 3,
+    "PermissionsBoundaryUsageCount": 0,
+    "IsAttachable": true,
+    "CreateDate": "2023-09-18T11:20:00+00:00",
+    "UpdateDate": "2023-09-18T11:20:00+00:00",
+    "PolicyVersion": {
+      "Document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "ReadReports",
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:ListBucket"],
+            "Resource": [
+              "arn:aws:s3:::acme-finance-reports",
+              "arn:aws:s3:::acme-finance-reports/*"
+            ]
+          }
+        ]
+      },
+      "VersionId": "v1",
+      "IsDefaultVersion": true,
+      "CreateDate": "2023-09-18T11:20:00+00:00"
+    }
+  },
+  {
+    "PolicyName": "AcmeRegionGuardrail",
+    "PolicyId": "ANPAEXAMPLE00000000006",
+    "Arn": "arn:aws:iam::000000000000:policy/guardrails/AcmeRegionGuardrail",
+    "Path": "/guardrails/",
+    "DefaultVersionId": "v1",
+    "AttachmentCount": 4,
+    "PermissionsBoundaryUsageCount": 0,
+    "IsAttachable": true,
+    "CreateDate": "2024-01-15T10:00:00+00:00",
+    "UpdateDate": "2024-01-15T10:00:00+00:00",
+    "PolicyVersion": {
+      "Document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "DenyOutsideApprovedRegions",
+            "Effect": "Deny",
+            "NotAction": ["iam:*", "sts:*", "support:*"],
+            "Resource": "*",
+            "Condition": {
+              "StringNotEquals": {"aws:RequestedRegion": ["us-east-1", "sa-east-1"]}
+            }
+          }
+        ]
+      },
+      "VersionId": "v1",
+      "IsDefaultVersion": true,
+      "CreateDate": "2024-01-15T10:00:00+00:00"
+    }
+  }
+]

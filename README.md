@@ -159,7 +159,7 @@ Configuration is optional: copy `.env.example` to `.env` and adjust the
 
 ## Project status
 
-In development: **Phase 5, report export (CSV and JSON)**.
+In development: **Phase 6, six security checks across S3, EC2, IAM and CloudTrail**.
 
 Implemented:
 
@@ -181,10 +181,15 @@ Implemented:
   - Checks catalog and About page; persistent demo-mode banner
   - Keyboard navigable, severity always shown as text plus color, responsive
 
-- Three security checks (catalog in [docs/CHECKS.md](docs/CHECKS.md)):
+- Six security checks (catalog in [docs/CHECKS.md](docs/CHECKS.md)):
   - `CG-S3-001` S3 bucket allows public access (policy, ACL, Block Public Access)
   - `CG-EC2-001` Security group allows unrestricted ingress (rated by port/protocol)
   - `CG-IAM-001` IAM user with console access but no MFA
+  - `CG-IAM-002` Overly permissive customer managed policy (`*`, `service:*`,
+    `iam:PassRole` on every resource, `Allow` + `NotAction`)
+  - `CG-EC2-002` EBS volume not encrypted (rated by attachment)
+  - `CG-CLOUDTRAIL-001` CloudTrail misconfiguration: account coverage
+    (first account-level check) and per-trail logging and integrity validation
 - `MockCollector` reading boto3-shaped JSON fixtures, with explicit errors on
   missing or malformed files
 - `AuditEngine`: collects once, runs every check, isolates a failing check
@@ -195,7 +200,7 @@ Implemented:
 - FastAPI app factory with CORS and a sanitized error handler
 - Typed configuration via `CLOUDGUARD_*` environment variables
 - Pydantic v2 domain models and a pluggable check registry
-- 381 automated tests, linting and security scanning, including guards that
+- 474 automated tests, linting and security scanning, including guards that
   keep the frontend free of external resources and unsafe DOM APIs
 
 ## Roadmap
@@ -204,6 +209,7 @@ Implemented:
 |------|--------|
 | Backend foundation (models, registry, health API) | Done |
 | Demo collector (fixtures) and first S3 / Security Group / IAM checks | Done |
+| IAM policy, EBS encryption and CloudTrail checks | Done |
 | Audit engine and risk score | Done |
 | Reports (export: CSV, JSON) | Done |
 | Web dashboard | Done |

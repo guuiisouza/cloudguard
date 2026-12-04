@@ -10,6 +10,10 @@ Fixture files:
 - ``iam_users.json``       list of users
 - ``security_groups.json`` object mapping region -> list of security groups
   (one ``describe_security_groups`` result per region)
+- ``iam_policies.json``    list of customer managed policies
+- ``ebs_volumes.json``     object mapping region -> list of volumes
+  (one ``describe_volumes`` result per region)
+- ``cloudtrail_trails.json`` list of trails (already de-duplicated)
 """
 
 from __future__ import annotations
@@ -28,6 +32,9 @@ DEMO_REGIONS: tuple[str, ...] = ("us-east-1", "sa-east-1")
 S3_BUCKETS_FILE = "s3_buckets.json"
 SECURITY_GROUPS_FILE = "security_groups.json"
 IAM_USERS_FILE = "iam_users.json"
+IAM_POLICIES_FILE = "iam_policies.json"
+EBS_VOLUMES_FILE = "ebs_volumes.json"
+CLOUDTRAIL_TRAILS_FILE = "cloudtrail_trails.json"
 
 
 class FixtureError(CollectorError):
@@ -56,21 +63,34 @@ class MockCollector(BaseCollector):
     def iam_users(self) -> list[ResourceDict]:
         return self._load_resource_list(IAM_USERS_FILE, self._load(IAM_USERS_FILE))
 
+    def iam_policies(self) -> list[ResourceDict]:
+        return self._load_resource_list(IAM_POLICIES_FILE, self._load(IAM_POLICIES_FILE))
+
+    def cloudtrail_trails(self) -> list[ResourceDict]:
+        return self._load_resource_list(
+            CLOUDTRAIL_TRAILS_FILE, self._load(CLOUDTRAIL_TRAILS_FILE)
+        )
+
     def security_groups(self, region: str) -> list[ResourceDict]:
+        return self._load_regional(SECURITY_GROUPS_FILE, region)
+
+    def ebs_volumes(self, region: str) -> list[ResourceDict]:
+        return self._load_regional(EBS_VOLUMES_FILE, region)
+
+    # --- helpers -----------------------------------------------------------
+
+    def _load_regional(self, filename: str, region: str) -> list[ResourceDict]:
+        """Load one region's list from a fixture shaped as ``{region: [...]}``."""
         if region not in self.regions:
             raise ValueError(
                 f"region {region!r} is not configured for this collector {self.regions}"
             )
-        by_region = self._load(SECURITY_GROUPS_FILE)
+        by_region = self._load(filename)
         if not isinstance(by_region, dict):
-            raise FixtureError(
-                f"{SECURITY_GROUPS_FILE}: expected an object mapping region -> list"
-            )
+            raise FixtureError(f"{filename}: expected an object mapping region -> list")
         if region not in by_region:
-            raise FixtureError(f"{SECURITY_GROUPS_FILE}: no entry for region {region!r}")
-        return self._load_resource_list(f"{SECURITY_GROUPS_FILE}[{region}]", by_region[region])
-
-    # --- helpers -----------------------------------------------------------
+            raise FixtureError(f"{filename}: no entry for region {region!r}")
+        return self._load_resource_list(f"{filename}[{region}]", by_region[region])
 
     def _load(self, filename: str) -> Any:
         path = self._fixtures_dir / filename

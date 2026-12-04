@@ -7,7 +7,7 @@
 // external library, no inline script and no change to the CSP.
 
 import { api } from "./api.js";
-import { byId, formatCount } from "./dom.js";
+import { byId, clear, formatCount, h } from "./dom.js";
 import { filteredFindings, getFilters, getResult, sortedFindings, STATUS_LABELS } from "./state.js";
 
 let exporting = false;
@@ -40,7 +40,11 @@ export function renderReports() {
   const filters = activeFilters();
   const time = new Date(result.finished_at).toISOString().replace("T", " ").slice(0, 19);
 
-  byId("report-scan").textContent = `${time} UTC · ${result.mode} · account ${result.account_id ?? "-"}`;
+  // Each part is an unbreakable unit: an account id must never wrap mid-number.
+  clear(byId("report-scan")).append(
+    h("span", { class: "nowrap" }, `${time} UTC`), " · ",
+    h("span", { class: "nowrap" }, result.mode), " · ",
+    h("span", { class: "nowrap" }, `account ${result.account_id ?? "-"}`));
   byId("report-total").textContent = formatCount(total);
   byId("report-filtered").textContent = formatCount(filtered);
   byId("report-filters").textContent = filters.length ? filters.join(" · ") : "none";

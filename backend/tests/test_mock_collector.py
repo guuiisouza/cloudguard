@@ -82,6 +82,9 @@ def test_invalid_json_raises_clear_error(copy_fixtures):
         ("s3_buckets.json", {"Buckets": []}, "s3_buckets", "expected a JSON list"),
         ("iam_users.json", ["not-an-object"], "iam_users", r"\[0\]: expected an object"),
         ("security_groups.json", [], "security_groups", "mapping region"),
+        ("ebs_volumes.json", [], "ebs_volumes", "mapping region"),
+        ("iam_policies.json", {"Policies": []}, "iam_policies", "expected a JSON list"),
+        ("cloudtrail_trails.json", [1], "cloudtrail_trails", r"\[0\]: expected an object"),
     ],
 )
 def test_wrong_shape_raises(copy_fixtures, filename, content, method, message):
@@ -89,7 +92,7 @@ def test_wrong_shape_raises(copy_fixtures, filename, content, method, message):
     collector = MockCollector(copy_fixtures)
     call = getattr(collector, method)
     with pytest.raises(FixtureError, match=message):
-        call("us-east-1") if method == "security_groups" else call()
+        call("us-east-1") if method in {"security_groups", "ebs_volumes"} else call()
 
 
 def test_fixture_error_is_a_collector_error():
@@ -99,3 +102,24 @@ def test_fixture_error_is_a_collector_error():
 def test_requires_at_least_one_region(fixtures_dir):
     with pytest.raises(ValueError):
         MockCollector(fixtures_dir, regions=())
+
+
+def test_loads_new_demo_resources(collector):
+    policies = collector.iam_policies()
+    assert len(policies) == 6
+    assert all(p["Arn"].startswith("arn:aws:iam::000000000000:policy/") for p in policies)
+    assert all(isinstance(p["PolicyVersion"]["Document"], dict) for p in policies)
+    trails = collector.cloudtrail_trails()
+    assert len(trails) == 3
+    assert len({t["TrailARN"] for t in trails}) == 3  # already de-duplicated
+    assert all("IsLogging" in t["TrailStatus"] for t in trails)
+
+
+def test_ebs_volumes_are_filtered_by_region(collector):
+    us = collector.ebs_volumes("us-east-1")
+    sa = collector.ebs_volumes("sa-east-1")
+    assert len(us) == 3 and len(sa) == 2
+    assert all(v["AvailabilityZone"].startswith("us-east-1") for v in us)
+    assert all(v["AvailabilityZone"].startswith("sa-east-1") for v in sa)
+    with pytest.raises(ValueError, match="eu-west-1"):
+        collector.ebs_volumes("eu-west-1")

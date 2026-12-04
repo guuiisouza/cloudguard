@@ -84,8 +84,14 @@ outside `app/collectors/` and fails if any imports `boto3`/`botocore`.
 ## Audit engine
 
 `AuditEngine` receives a collector, collects every resource type **once**
-(`s3_buckets`, `security_groups` per region, `iam_users`) and runs every
-registered check against that same data.
+(`s3_buckets`, `security_groups` and `ebs_volumes` per region, `iam_users`,
+`iam_policies`, `cloudtrail_trails`), adds the scanned `account_id` as
+context, and runs every registered check against that same data.
+
+Each check declares the data keys it reads (`required_data`, e.g.
+`("ebs_volumes",)`). The dependency is per check, not per service: two EC2
+checks read different data, so losing EBS data must not skip the security
+group check.
 
 Failure isolation:
 
@@ -209,7 +215,9 @@ fields, so malformed data fails loudly instead of being silently dropped.
 - Phase 3: `MockCollector` (fixtures), first three checks, engine, scoring,
   scan and catalog API.
 - Phase 4: static web dashboard served by the API.
-- Phase 5 (current): report export (CSV, JSON) from the client-held result.
+- Phase 5: report export (CSV, JSON) from the client-held result.
+- Phase 6 (current): IAM policy, EBS encryption and CloudTrail checks;
+  per-check data dependencies; first account-level check.
 - Phase 8: `AWSCollector` (boto3, read-only).
 
 The planned frontend is plain HTML/CSS/JavaScript with no build step and no

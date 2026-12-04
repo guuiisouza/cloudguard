@@ -1,0 +1,107 @@
+{
+  "us-east-1": [
+    {
+      "VolumeId": "vol-0a1b2c3d4e5f60001",
+      "Size": 50,
+      "VolumeType": "gp3",
+      "Iops": 3000,
+      "Throughput": 125,
+      "State": "in-use",
+      "Encrypted": true,
+      "KmsKeyId": "arn:aws:kms:us-east-1:000000000000:key/00000000-0000-0000-0000-000000000001",
+      "AvailabilityZone": "us-east-1a",
+      "CreateTime": "2024-02-10T14:00:00+00:00",
+      "SnapshotId": "",
+      "MultiAttachEnabled": false,
+      "Attachments": [
+        {
+          "VolumeId": "vol-0a1b2c3d4e5f60001",
+          "InstanceId": "i-0a1b2c3d4e5f60001",
+          "Device": "/dev/xvda",
+          "State": "attached",
+          "AttachTime": "2024-02-10T14:01:00+00:00",
+          "DeleteOnTermination": true
+        }
+      ],
+      "Tags": [{"Key": "Name", "Value": "app-server-root"}]
+    },
+    {
+      "VolumeId": "vol-0a1b2c3d4e5f60002",
+      "Size": 500,
+      "VolumeType": "gp2",
+      "Iops": 1500,
+      "State": "in-use",
+      "Encrypted": false,
+      "AvailabilityZone": "us-east-1b",
+      "CreateTime": "2019-05-21T09:00:00+00:00",
+      "SnapshotId": "",
+      "MultiAttachEnabled": false,
+      "Attachments": [
+        {
+          "VolumeId": "vol-0a1b2c3d4e5f60002",
+          "InstanceId": "i-0a1b2c3d4e5f60002",
+          "Device": "/dev/sdf",
+          "State": "attached",
+          "AttachTime": "2019-05-21T09:05:00+00:00",
+          "DeleteOnTermination": false
+        }
+      ],
+      "Tags": [{"Key": "Name", "Value": "legacy-db-data"}]
+    },
+    {
+      "VolumeId": "vol-0a1b2c3d4e5f60003",
+      "Size": 100,
+      "VolumeType": "gp2",
+      "Iops": 300,
+      "State": "available",
+      "Encrypted": false,
+      "AvailabilityZone": "us-east-1a",
+      "CreateTime": "2020-08-03T16:30:00+00:00",
+      "SnapshotId": "snap-0a1b2c3d4e5f60003",
+      "MultiAttachEnabled": false,
+      "Attachments": [],
+      "Tags": [{"Key": "Name", "Value": "old-migration-scratch"}]
+    }
+  ],
+  "sa-east-1": [
+    {
+      "VolumeId": "vol-0b1c2d3e4f5a60011",
+      "Size": 200,
+      "VolumeType": "gp3",
+      "Iops": 3000,
+      "Throughput": 125,
+      "State": "available",
+      "Encrypted": true,
+      "KmsKeyId": "arn:aws:kms:sa-east-1:000000000000:key/00000000-0000-0000-0000-000000000011",
+      "AvailabilityZone": "sa-east-1a",
+      "CreateTime": "2024-07-01T12:00:00+00:00",
+      "SnapshotId": "",
+      "MultiAttachEnabled": false,
+      "Attachments": [],
+      "Tags": [{"Key": "Name", "Value": "reporting-spare"}]
+    },
+    {
+      "VolumeId": "vol-0b1c2d3e4f5a60012",
+      "Size": 80,
+      "VolumeType": "gp2",
+      "Iops": 240,
+      "State": "in-use",
+      "Encrypted": false,
+      "AvailabilityZone": "sa-east-1b",
+      "CreateTime": "2021-03-12T08:00:00+00:00",
+      "SnapshotId": "",
+      "MultiAttachEnabled": false,
+      "Attachments": [
+        {
+          "VolumeId": "vol-0b1c2d3e4f5a60012",
+          "InstanceId": "i-0b1c2d3e4f5a60012",
+          "Device": "/dev/xvda",
+          "State": "attached",
+          "AttachTime": "2021-03-12T08:02:00+00:00",
+          "DeleteOnTermination": true
+        }
+      ],
+      "Tags": [{"Key": "Name", "Value": "reporting-postgres-root"}]
+    }
+  ]
+}

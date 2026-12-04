@@ -6,6 +6,20 @@ active checks is visible in one place, and a broken check fails at import
 time instead of silently disappearing at runtime.
 """
 
-from app.checks import ec2_open_ingress, iam_user_mfa, s3_public_access
+from app.checks import (
+    cloudtrail_config,
+    ebs_encryption,
+    ec2_open_ingress,
+    iam_policy_permissive,
+    iam_user_mfa,
+    s3_public_access,
+)
 
-__all__ = ["ec2_open_ingress", "iam_user_mfa", "s3_public_access"]
+__all__ = [
+    "cloudtrail_config",
+    "ebs_encryption",
+    "ec2_open_ingress",
+    "iam_policy_permissive",
+    "iam_user_mfa",
+    "s3_public_access",
+]

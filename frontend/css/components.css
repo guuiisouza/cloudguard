@@ -642,6 +642,15 @@ h1[tabindex="-1"]:focus {
   max-width: 64ch;
 }
 
+/* .kv dd uses break-all (for long ARNs); summary values wrap between words instead. */
+.report-kv dd {
+  word-break: normal;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
 .report-form {
   display: flex;
   flex-direction: column;

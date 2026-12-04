@@ -35,12 +35,15 @@ def test_scan_rejects_get(client):
     assert client.get("/api/scan").status_code == 405
 
 
-def test_checks_catalog_lists_three_checks(client):
+def test_checks_catalog_lists_six_checks(client):
     response = client.get("/api/checks")
 
     assert response.status_code == 200
     checks = response.json()
-    assert [c["id"] for c in checks] == ["CG-EC2-001", "CG-IAM-001", "CG-S3-001"]
+    assert [c["id"] for c in checks] == [
+        "CG-CLOUDTRAIL-001", "CG-EC2-001", "CG-EC2-002", "CG-IAM-001", "CG-IAM-002",
+        "CG-S3-001",
+    ]
     for check in checks:
         assert check["references"] and check["false_positive_note"] and check["tags"]
 
@@ -66,6 +69,6 @@ def test_collection_errors_do_not_leak_paths(tmp_path):
     body = response.json()
     assert body["findings"] == []
     assert body["summary"]["score"] is None
-    assert len(body["errors"]) == 6  # 3 collection failures + 3 skipped checks
+    assert len(body["errors"]) == 12  # 6 collection failures + 6 skipped checks
     assert str(tmp_path) not in response.text
     assert "FixtureError" in body["errors"][0]
