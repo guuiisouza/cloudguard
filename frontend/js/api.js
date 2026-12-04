@@ -56,8 +56,48 @@ async function request(path, options = {}) {
   return body;
 }
 
+/** Extract the file name from a Content-Disposition header, or use the fallback. */
+function filenameFrom(header, fallback) {
+  const match = /filename="([^"]+)"/.exec(header || "");
+  // Keep only safe characters: the name ends up on the user's disk.
+  return match ? match[1].replace(/[^A-Za-z0-9._-]/g, "_") : fallback;
+}
+
+/** POST a ScanResult to a report endpoint and return the file as a Blob. */
+async function report(format, scanResult) {
+  let response;
+  try {
+    response = await fetch(`/api/reports/${format}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(scanResult),
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiError("Could not reach the CloudGuard API. Check that the server is running.");
+  }
+  if (!response.ok) {
+    let body = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    const message =
+      response.status === 422
+        ? "The server rejected the scan result as invalid (HTTP 422). Run a new scan and try again."
+        : describeFailure(response.status, body);
+    throw new ApiError(message, { status: response.status, errorId: body && body.error_id });
+  }
+  return {
+    blob: await response.blob(),
+    filename: filenameFrom(response.headers.get("Content-Disposition"), `cloudguard-findings.${format}`),
+  };
+}
+
 export const api = {
   health: () => request("/api/health"),
   checks: () => request("/api/checks"),
   scan: () => request("/api/scan", { method: "POST" }),
+  report,
 };

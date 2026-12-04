@@ -14,12 +14,14 @@ import {
   subscribe,
   toggleExpanded,
 } from "./state.js";
+import { initReports, renderReports } from "./reports.js";
 import { renderFilterOptions, renderFindingsTable, severityBadge, statusBadge } from "./table.js";
 
 const ROUTES = {
   dashboard: "Dashboard",
   findings: "Findings",
   checks: "Checks",
+  reports: "Reports",
   about: "About",
 };
 
@@ -266,9 +268,11 @@ function render() {
   renderScanMeta(result);
   toggleFilled("view-dashboard", hasData);
   toggleFilled("view-findings", hasData);
+  toggleFilled("view-reports", hasData);
   if (hasData) {
     renderDashboard(result);
     renderFindings();
+    renderReports();
   }
 }
 
@@ -287,6 +291,7 @@ function init() {
     byId("filter-severity").focus();
   });
   byId("filters").addEventListener("submit", (event) => event.preventDefault());
+  initReports({ onError: showError });
 
   subscribe(render);
   window.addEventListener("hashchange", showRoute);

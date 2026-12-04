@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 import app.checks as _registered_checks  # noqa: F401  (importing registers every check)
 from app.api.routes_checks import router as checks_router
 from app.api.routes_health import router as health_router
+from app.api.routes_reports import router as reports_router
 from app.api.routes_scan import router as scan_router
 from app.config import Settings, get_settings
 
@@ -83,7 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST"],  # POST /api/scan arrives in Phase 3
+        allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
 
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(checks_router)
     app.include_router(scan_router)
+    app.include_router(reports_router)
     app.add_exception_handler(Exception, unhandled_exception_handler)
 
     _mount_frontend(app, settings.frontend_dir)

@@ -24,9 +24,9 @@ flowchart LR
     end
 
     subgraph Out["Output"]
-        API[FastAPI<br/>POST /api/scan<br/>GET /api/checks]
+        API[FastAPI<br/>POST /api/scan<br/>GET /api/checks<br/>POST /api/reports/*]
         UI[Dashboard<br/>static HTML/CSS/JS<br/>served at /]
-        REP[reporting/<br/>planned]
+        REP[reporting/<br/>CSV and JSON exporters]
     end
 
     FX --> MC
@@ -58,7 +58,7 @@ flowchart LR
 | Scoring | `app/core/scoring.py` | 0-100 score from FAIL/PASS weights | No |
 | Dashboard | `frontend/` | Static UI: renders the ScanResult, filters in the browser | Same-origin `fetch` only |
 | Checks | `app/checks/` | Evaluate data, produce `Finding`s | No |
-| Reporting | `app/reporting/` | Render scan results | Writes reports (later) |
+| Reporting | `app/reporting/` | Pure exporters: `ScanResult` in, bytes out (CSV, JSON) | No (the API sends the bytes) |
 
 ## Key decision: dependency inversion in data collection
 
@@ -116,6 +116,17 @@ limitations in [LIMITATIONS.md](LIMITATIONS.md).
 stored on the server. `GET /api/checks` returns the check catalog. Modes
 without a collector (`localstack`, `aws`) answer `501 Not Implemented`.
 
+`POST /api/reports/csv` and `POST /api/reports/json` receive a `ScanResult`
+in the request body and return it as a file download. The server does not
+re-run the scan nor look anything up: the client owns the result, so the
+export matches exactly what the user is looking at (including a filtered
+subset), and a second scan, which could return different data, is never
+involved. The body is validated against the same pydantic model (unknown
+fields rejected, the derived `finding_id` verified), so a bad body is a 422.
+The CSV exporter neutralizes spreadsheet formulas (CSV injection); the
+rationale is documented in `app/reporting/csv_exporter.py` and
+[LIMITATIONS.md](LIMITATIONS.md).
+
 ## Web dashboard
 
 `frontend/` is plain HTML, CSS and native ES modules: no framework, no Node,
@@ -130,6 +141,7 @@ no build step. The FastAPI process serves it (`GET /` plus `StaticFiles` on
 | `js/charts.js` | Hand-written SVG donut (stroke-dasharray) and bar chart |
 | `js/table.js` | Findings table, filters, expandable detail |
 | `js/dom.js` | DOM helpers that only insert data as text |
+| `js/reports.js` | Reports page: export scope, download via `fetch` + object URL (no CSP change) |
 | `js/app.js` | Hash routing, scan flow, dashboard and catalog rendering |
 
 Design rules: the browser keeps the last result in memory only (no
@@ -196,7 +208,8 @@ fields, so malformed data fails loudly instead of being silently dropped.
 - Phase 2: models, registry, collector contract, health API.
 - Phase 3: `MockCollector` (fixtures), first three checks, engine, scoring,
   scan and catalog API.
-- Phase 4 (current): static web dashboard served by the API.
+- Phase 4: static web dashboard served by the API.
+- Phase 5 (current): report export (CSV, JSON) from the client-held result.
 - Phase 8: `AWSCollector` (boto3, read-only).
 
 The planned frontend is plain HTML/CSS/JavaScript with no build step and no

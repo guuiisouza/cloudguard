@@ -25,6 +25,7 @@ def test_frontend_files_exist():
         "index.html",
         "css/tokens.css", "css/base.css", "css/layout.css", "css/components.css",
         "js/api.js", "js/state.js", "js/charts.js", "js/table.js", "js/app.js",
+        "js/reports.js",
     } <= names
 
 

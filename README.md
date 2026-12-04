@@ -49,7 +49,8 @@ flowchart LR
     F --> S[Score 0-100]
     F & S --> RES[ScanResult]
     RES --> API[FastAPI<br/>POST /api/scan]
-    RES -.-> REP[Report - planned]
+    API --> UI[Dashboard]
+    UI -- "ScanResult in body" --> REP[POST /api/reports/csv, json]
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -100,6 +101,9 @@ With the server running:
 curl http://127.0.0.1:8000/api/health          # liveness
 curl http://127.0.0.1:8000/api/checks          # check catalog
 curl -X POST http://127.0.0.1:8000/api/scan    # run a scan on the demo data
+# export: the ScanResult goes in the body (nothing is re-scanned or stored)
+curl -s -X POST http://127.0.0.1:8000/api/scan -o scan.json
+curl -X POST http://127.0.0.1:8000/api/reports/csv -H "Content-Type: application/json" \n     --data-binary @scan.json -OJ
 ```
 
 Example response of `POST /api/scan` (real output, trimmed to one finding):
@@ -155,9 +159,18 @@ Configuration is optional: copy `.env.example` to `.env` and adjust the
 
 ## Project status
 
-In development: **Phase 4, web dashboard on top of the audit engine**.
+In development: **Phase 5, report export (CSV and JSON)**.
 
 Implemented:
+
+- Report export: `POST /api/reports/csv` and `POST /api/reports/json`
+  - The client sends the ScanResult it holds (all findings or the filtered
+    subset); the server stays stateless and never re-runs the scan
+  - CSV: one row per finding, UTF-8 with BOM, standard `csv` module quoting,
+    and protection against CSV (formula) injection from attacker-controlled
+    resource names
+  - JSON: the full ScanResult, reloadable as a validated `ScanResult`
+  - Reports page in the dashboard with scope (all / filtered) selection
 
 - Web dashboard (plain HTML/CSS/JavaScript modules, no framework, no build
   step, no external resources):
@@ -182,7 +195,7 @@ Implemented:
 - FastAPI app factory with CORS and a sanitized error handler
 - Typed configuration via `CLOUDGUARD_*` environment variables
 - Pydantic v2 domain models and a pluggable check registry
-- 194 automated tests, linting and security scanning, including guards that
+- 381 automated tests, linting and security scanning, including guards that
   keep the frontend free of external resources and unsafe DOM APIs
 
 ## Roadmap
@@ -192,7 +205,7 @@ Implemented:
 | Backend foundation (models, registry, health API) | Done |
 | Demo collector (fixtures) and first S3 / Security Group / IAM checks | Done |
 | Audit engine and risk score | Done |
-| Reports (export) | Planned |
+| Reports (export: CSV, JSON) | Done |
 | Web dashboard | Done |
 | Docker and LocalStack | Planned |
 | CI pipeline (GitHub Actions) | Planned |

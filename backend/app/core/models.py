@@ -172,6 +172,26 @@ class Finding(_FrozenModel):
     validate_check_id = field_validator("check_id")(_validate_check_id)
     normalize_detected_at = field_validator("detected_at")(_to_utc)
 
+    @model_validator(mode="before")
+    @classmethod
+    def accept_serialized_finding_id(cls, data: Any) -> Any:
+        """Accept the computed ``finding_id`` when re-loading a serialized finding.
+
+        ``finding_id`` is derived, never stored. Serialized findings (API
+        responses, JSON reports) carry it, so it is accepted on input, checked
+        against the value derived from the other fields and then dropped: a
+        mismatch means the document was edited or is corrupt, and is rejected.
+        """
+        if not isinstance(data, dict) or "finding_id" not in data:
+            return data
+        data = dict(data)
+        supplied = data.pop("finding_id")
+        check_id, resource_id = data.get("check_id"), data.get("resource_id")
+        if isinstance(check_id, str) and isinstance(resource_id, str):
+            if supplied != _finding_id(check_id, resource_id):
+                raise ValueError("finding_id does not match check_id and resource_id")
+        return data
+
     @field_validator("service")
     @classmethod
     def normalize_service(cls, value: str) -> str:
@@ -181,8 +201,11 @@ class Finding(_FrozenModel):
     @property
     def finding_id(self) -> str:
         """Stable id derived from check_id + resource_id (dedup across scans)."""
-        digest = hashlib.sha256(f"{self.check_id}|{self.resource_id}".encode())
-        return digest.hexdigest()[:16]
+        return _finding_id(self.check_id, self.resource_id)
+
+
+def _finding_id(check_id: str, resource_id: str) -> str:
+    return hashlib.sha256(f"{check_id}|{resource_id}".encode()).hexdigest()[:16]
 
 
 class ScanSummary(_StrictModel):
@@ -230,6 +253,18 @@ class ScanResult(_StrictModel):
 
     normalize_started_at = field_validator("started_at")(_to_utc)
     normalize_finished_at = field_validator("finished_at")(_to_utc)
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_serialized_duration(cls, data: Any) -> Any:
+        """Accept the computed ``duration_seconds`` on input and recompute it.
+
+        It is always derived from the two timestamps, so the supplied value is
+        discarded instead of trusted.
+        """
+        if isinstance(data, dict) and "duration_seconds" in data:
+            data = {k: v for k, v in data.items() if k != "duration_seconds"}
+        return data
 
     @model_validator(mode="after")
     def check_time_order(self) -> ScanResult:

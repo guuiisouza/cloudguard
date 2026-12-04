@@ -29,11 +29,7 @@
         <li><a href="#/dashboard" data-route="dashboard">Dashboard</a></li>
         <li><a href="#/findings" data-route="findings">Findings</a></li>
         <li><a href="#/checks" data-route="checks">Checks</a></li>
-        <li>
-          <span class="nav-disabled" aria-disabled="true" title="Reports are not available yet">
-            Reports <span class="tag">soon</span>
-          </span>
-        </li>
+        <li><a href="#/reports" data-route="reports">Reports</a></li>
         <li><a href="#/about" data-route="about">About</a></li>
       </ul>
       <dl class="sidebar-foot kv">
@@ -190,6 +186,75 @@
           documents its references and the situations in which it can be wrong.
         </p>
         <div id="checks-list" class="view"></div>
+      </section>
+
+      <!-- Reports ------------------------------------------------------- -->
+      <section id="view-reports" class="view" data-view="reports" aria-labelledby="view-title" hidden>
+        <div class="empty-state" data-empty>
+          <h2>Nothing to export yet</h2>
+          <p>
+            Reports are built from the scan result shown on this page. Run a scan of the
+            simulated demo environment, then come back to export its findings as CSV or JSON.
+          </p>
+          <button class="btn btn-primary" type="button" data-action="scan">Run scan</button>
+        </div>
+
+        <div data-filled hidden class="view">
+          <div class="alert alert-warning" role="note">
+            <div class="alert-body">
+              <strong id="report-data-label">Simulated data</strong>
+              <p id="report-data-note" class="meta"></p>
+            </div>
+          </div>
+
+          <section class="panel" aria-labelledby="report-summary-title">
+            <div class="panel-header">
+              <h2 id="report-summary-title">What will be exported</h2>
+              <a href="#/findings">Change filters</a>
+            </div>
+            <dl class="kv report-kv">
+              <dt>Scan</dt><dd id="report-scan"></dd>
+              <dt>Findings in the scan</dt><dd id="report-total" class="num"></dd>
+              <dt>Matching active filters</dt><dd id="report-filtered" class="num"></dd>
+              <dt>Active filters</dt><dd id="report-filters"></dd>
+            </dl>
+          </section>
+
+          <form id="report-form" class="panel report-form" aria-labelledby="report-scope-title">
+            <fieldset class="report-scope">
+              <legend id="report-scope-title">Scope</legend>
+              <label class="radio">
+                <input type="radio" name="scope" value="all" checked>
+                <span id="report-scope-all">All findings</span>
+              </label>
+              <label class="radio">
+                <input type="radio" name="scope" value="filtered" id="report-scope-filtered-input">
+                <span id="report-scope-filtered">Only filtered findings</span>
+              </label>
+              <p id="report-scope-help" class="meta"></p>
+            </fieldset>
+
+            <div class="report-actions">
+              <button class="btn btn-primary" type="button" data-format="csv">Download CSV</button>
+              <button class="btn" type="button" data-format="json">Download JSON</button>
+            </div>
+            <p id="report-status" class="meta" role="status" aria-live="polite"></p>
+
+            <ul class="meta report-notes">
+              <li>
+                <strong>CSV</strong>: one row per finding, UTF-8, opens in Excel or LibreOffice.
+                Any value a spreadsheet could run as a formula (starting with
+                <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>) is prefixed with
+                <code>'</code> so it is shown as text.
+              </li>
+              <li>
+                <strong>JSON</strong>: the full scan result with raw evidence, unaltered;
+                it can be loaded back as a <code>ScanResult</code>.
+              </li>
+              <li>Rows follow the order of the Findings table (most severe first).</li>
+            </ul>
+          </form>
+        </div>
       </section>
 
       <!-- About ---------------------------------------------------------- -->

@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.models import (
+    Finding,
     FindingStatus,
     ScanMode,
     ScanResult,
@@ -154,3 +155,30 @@ def test_scan_result_duration_and_order():
 def test_service_is_normalized(make_metadata, make_finding, raw):
     assert make_metadata(service=raw).service == "s3"
     assert make_finding(service=raw).service == "s3"
+
+
+def test_serialized_finding_reloads_with_its_finding_id(make_finding):
+    finding = make_finding()
+    assert Finding.model_validate(finding.model_dump(mode="json")) == finding
+
+
+def test_tampered_finding_id_is_rejected(make_finding):
+    data = make_finding().model_dump(mode="json")
+    data["finding_id"] = "0" * 16
+    with pytest.raises(ValidationError, match="finding_id does not match"):
+        Finding.model_validate(data)
+
+
+def test_serialized_scan_result_reloads_and_recomputes_duration(make_finding):
+    started = datetime(2026, 1, 1, tzinfo=UTC)
+    result = ScanResult(
+        mode=ScanMode.DEMO,
+        started_at=started,
+        finished_at=started + timedelta(seconds=3),
+        findings=[make_finding()],
+    )
+    data = result.model_dump(mode="json")
+    data["duration_seconds"] = 999.0  # derived value: never trusted on input
+    reloaded = ScanResult.model_validate(data)
+    assert reloaded == result
+    assert reloaded.duration_seconds == 3.0

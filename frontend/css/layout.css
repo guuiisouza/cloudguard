@@ -57,8 +57,7 @@
   gap: 2px;
 }
 
-.nav a,
-.nav .nav-disabled {
+.nav a {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -78,11 +77,6 @@
   background: var(--surface-2);
   border-left-color: var(--accent);
   font-weight: 600;
-}
-
-.nav .nav-disabled {
-  color: var(--text-muted);
-  cursor: not-allowed;
 }
 
 .sidebar-foot {
@@ -147,6 +141,11 @@
 @media (max-width: 768px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    /* Single column: the sidebar row must size to its content. Without this
+       the implicit first row stretches to the shell's min-height and leaves
+       a gap below the (start-aligned) sidebar. */
+    grid-template-rows: auto 1fr;
+    align-content: start;
   }
 
   .sidebar {
