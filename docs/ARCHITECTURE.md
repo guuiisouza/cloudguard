@@ -68,6 +68,19 @@ Consequences:
 This rule is enforced automatically by a test that parses every module
 outside `app/collectors/` and fails if any imports `boto3`/`botocore`.
 
+## Zero-cost constraint
+
+CloudGuard is designed to be built and evaluated without any AWS account or
+cloud spend. This is a hard constraint, not a temporary shortcut:
+
+- No AWS account is used and no real resource is ever provisioned.
+- Data comes from JSON fixtures (demo mode), `moto` in tests and, later,
+  LocalStack running in Docker.
+- Terraform code, when added, is documentation-grade: it is validated with
+  `terraform plan` only and is **never applied**.
+- Collectors are strictly read-only: only `List*`, `Get*` and `Describe*`
+  API calls are allowed. No code may create, modify or delete AWS resources.
+
 ## Check contract
 
 ```python
@@ -79,14 +92,36 @@ class Check(Protocol):
 Checks register through `@registry.register`; duplicate ids raise an error at
 import time.
 
+### Check id convention
+
+Every check has an id of the form `CG-<SERVICE>-<NNN>`, for example
+`CG-S3-001`, `CG-EC2-001` or `CG-IAM-001`. `<SERVICE>` must equal the check's
+`service` field upper-cased and `<NNN>` is a three-digit number. Both rules
+are validated by the `CheckMetadata` model, so a malformed or inconsistent id
+fails at import time instead of reaching a report.
+
 ## Finding identity
 
 `Finding.finding_id` is a hash of `check_id + resource_id`. The same problem
 on the same resource keeps the same id across scans, which allows
 deduplication and tracking whether an issue was fixed.
 
+Every finding also carries:
+
+- `evidence`: the raw collected data that triggered it, so a reviewer can
+  verify the result without re-running the scan.
+- `false_positive_note`: the known limitations of the check and the
+  scenarios in which the result may be a false positive.
+
+Timestamps are timezone-aware and stored in UTC, and models reject unknown
+fields, so malformed data fails loudly instead of being silently dropped.
+
 ## Phase map (architecture-relevant)
 
 - Phase 2 (current): models, registry, collector contract, health API.
 - Phase 3: `MockCollector` (fixtures), first checks, scoring.
 - Phase 8: `AWSCollector` (boto3, read-only).
+
+The planned frontend is plain HTML/CSS/JavaScript with no build step and no
+Node toolchain. This is deliberate: the dashboard has about four screens, and
+a build pipeline would add complexity without benefit.
