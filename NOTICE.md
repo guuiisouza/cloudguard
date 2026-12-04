@@ -25,7 +25,19 @@ changes license.**
 
 `uvicorn[standard]` also pulls optional transitive packages (e.g. `uvloop`
 on Linux/macOS, `httptools`, `websockets`, `watchfiles`, `python-dotenv`),
-each under its own license.
+each under its own license. `fastapi` requires `opentelemetry-api`
+(Apache-2.0); `requirements.txt` only caps its version (see the comment
+there), it is not a new dependency. `backend/requirements.lock` lists the exact
+resolution of these packages installed in the Docker image.
+
+## Docker image (`docker/Dockerfile`)
+
+The image is built locally by the user and is not published. It is based on
+the official [`python`](https://hub.docker.com/_/python) image (Python under
+the PSF License; Debian packages under their own licenses, listed in
+`/usr/share/doc/*/copyright` inside the image) and contains the runtime
+packages above. Docker itself is a tool used to build and run the image; it
+is not a project dependency and nothing from it is copied into the repository.
 
 ## Development dependencies (`backend/requirements-dev.txt`)
 

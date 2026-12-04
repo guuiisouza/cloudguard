@@ -59,13 +59,50 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Area | Tools |
 |------|-------|
-| Language | Python 3.12+ (developed on 3.14) |
+| Language | Python 3.12+ (developed on 3.14; image: 3.14) |
 | API | FastAPI, Uvicorn |
 | Models / config | Pydantic v2, pydantic-settings |
 | Tests | pytest, pytest-cov, httpx (TestClient) |
 | Code quality / security | ruff, bandit (SAST), pip-audit (dependency CVEs) |
+| Packaging | Docker (multi-stage, non-root), Docker Compose |
 
-## Getting started
+## Run with Docker
+
+The quickest way: the only prerequisite is [Docker](https://docs.docker.com/get-docker/)
+(Docker Desktop, or Docker Engine with the Compose plugin). No Python, no AWS
+account and no credentials are needed. The container runs in **demo mode on
+simulated data** (fictional account `000000000000`) and makes no call to AWS.
+
+From the repository root:
+
+```bash
+docker compose -f docker/docker-compose.yml up --build -d
+```
+
+Open <http://localhost:8000/> and click **Run scan**. Then:
+
+```bash
+curl http://localhost:8000/api/health                   # {"status":"ok",...,"scan_mode":"demo"}
+curl -X POST http://localhost:8000/api/scan             # findings of the six checks
+docker compose -f docker/docker-compose.yml ps          # STATUS shows "(healthy)"
+docker compose -f docker/docker-compose.yml exec cloudguard whoami   # cloudguard (not root)
+docker compose -f docker/docker-compose.yml down        # stop and remove the container
+```
+
+If port 8000 is already in use (for example by a local `uvicorn`), pick another
+host port: `CLOUDGUARD_HOST_PORT=8001 docker compose -f docker/docker-compose.yml up --build -d`
+(on PowerShell: `$env:CLOUDGUARD_HOST_PORT=8001` first).
+
+The image is hardened: multi-stage build, exact dependency versions, non-root
+user, no pip, no tests or dev tools, `HEALTHCHECK` on `/api/health`. The
+container runs with a read-only root filesystem, every Linux capability
+dropped, `no-new-privileges`, memory/CPU/process limits, and is published on
+`127.0.0.1` only. Interactive API docs are disabled in the container
+(`CLOUDGUARD_ENVIRONMENT=production`). Details: [docker/Dockerfile](docker/Dockerfile),
+[docker/docker-compose.yml](docker/docker-compose.yml) and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#packaging-docker).
+
+## Getting started (local Python)
 
 ```bash
 python -m venv .venv
@@ -79,8 +116,11 @@ process, no Node or build step):
 
 ```bash
 cd backend
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-server-header
 ```
+
+`--no-server-header` stops uvicorn from announcing itself (`server: uvicorn`)
+in every response; the Docker image always runs with it.
 
 Open <http://127.0.0.1:8000/> and click **Run scan**. The dashboard makes no
 request outside this server and works offline. The interactive API docs are at
@@ -159,9 +199,14 @@ Configuration is optional: copy `.env.example` to `.env` and adjust the
 
 ## Project status
 
-In development: **Phase 6, six security checks across S3, EC2, IAM and CloudTrail**.
+In development: **Phase 7, hardened Docker packaging** (six security checks
+across S3, EC2, IAM and CloudTrail).
 
 Implemented:
+
+- Docker packaging: one command (`docker compose up`) runs the API and the
+  dashboard on a machine with only Docker installed; hardened image and runtime
+  (see [Run with Docker](#run-with-docker))
 
 - Report export: `POST /api/reports/csv` and `POST /api/reports/json`
   - The client sends the ScanResult it holds (all findings or the filtered
@@ -200,7 +245,7 @@ Implemented:
 - FastAPI app factory with CORS and a sanitized error handler
 - Typed configuration via `CLOUDGUARD_*` environment variables
 - Pydantic v2 domain models and a pluggable check registry
-- 474 automated tests, linting and security scanning, including guards that
+- 505 automated tests, linting and security scanning, including guards that
   keep the frontend free of external resources and unsafe DOM APIs
 
 ## Roadmap
@@ -213,7 +258,8 @@ Implemented:
 | Audit engine and risk score | Done |
 | Reports (export: CSV, JSON) | Done |
 | Web dashboard | Done |
-| Docker and LocalStack | Planned |
+| Docker packaging (hardened image and runtime) | Done |
+| LocalStack | Planned |
 | CI pipeline (GitHub Actions) | Planned |
 | Terraform examples (`plan` only) | Planned |
 | Read-only AWS collector | Planned |
@@ -224,7 +270,12 @@ Implemented:
   credential files are git-ignored.
 - Unhandled errors return a generic message with an error id; stack traces
   stay in the server log.
-- Interactive API docs are disabled when `CLOUDGUARD_ENVIRONMENT=production`.
+- Interactive API docs are disabled when `CLOUDGUARD_ENVIRONMENT=production`
+  (the default in the Docker setup).
+- The server does not disclose its software (`--no-server-header`).
+- The container runs as an unprivileged user with a read-only filesystem, no
+  Linux capabilities and `no-new-privileges`; the image contains no secrets,
+  tests or development tools.
 - The dashboard is served with a strict Content-Security-Policy (same-origin
   only, no inline code) plus `nosniff`, `no-referrer` and frame denial.
 - Data shown in the dashboard is inserted as text, never as HTML: resource

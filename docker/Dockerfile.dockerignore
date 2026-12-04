@@ -1,0 +1,61 @@
+# Build-context filter for docker/Dockerfile.
+#
+# Why this file is named "Dockerfile.dockerignore": the build context is the
+# repository root (the image needs backend/ and frontend/), and Docker only
+# reads a plain ".dockerignore" from the root of the context. BuildKit (the
+# default builder of Docker Engine 23+ and of docker compose) also reads
+# "<Dockerfile name>.dockerignore" next to the Dockerfile, and prefers it.
+# That keeps every Docker file inside docker/.
+#
+# Why it matters for security, not only for size: everything in the context is
+# sent to the builder, and a broad `COPY` or a future edit could bake it into a
+# layer. Layers are permanent: deleting a file in a later step does not remove
+# it from the image, and anyone who pulls the image can extract every layer.
+# A forgotten .env, AWS credentials file, private key or the .git history
+# (which may contain secrets removed long ago) would ship with the image. An
+# ignored file never reaches the builder at all.
+#
+# Strategy: deny everything, then allow only what the image needs. A new file
+# added to the repository is excluded by default instead of included by default.
+
+# 1. Exclude everything.
+*
+
+# 2. Allow only the runtime inputs.
+!backend/requirements.lock
+!backend/app/
+!frontend/
+
+# 3. Re-exclude, inside the allowed folders, anything that must never ship
+#    (later rules win). Most cannot exist there today; the rules guard against
+#    files created later or left behind by local runs.
+# Bytecode and caches
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.coverage
+**/.coverage.*
+**/htmlcov
+# Secrets and credentials
+**/.env
+**/.env.*
+**/.aws
+**/*.pem
+**/*.key
+**/credentials
+**/aws_credentials*
+**/secrets
+# Version control, virtualenvs, editors, OS files
+**/.git
+**/.venv
+**/venv
+**/.vscode
+**/.idea
+**/.DS_Store
+**/Thumbs.db
+**/*.log
+# Development documentation inside the code tree (the fixtures README only
+# documents the demo data for contributors)
+backend/app/**/*.md

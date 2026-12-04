@@ -170,6 +170,35 @@ cloud spend. This is a hard constraint, not a temporary shortcut:
 - Collectors are strictly read-only: only `List*`, `Get*` and `Describe*`
   API calls are allowed. No code may create, modify or delete AWS resources.
 
+## Packaging (Docker)
+
+`docker/` holds the container setup; the build context is the repository root
+(the image needs `backend/app` and `frontend/`), filtered by
+`docker/Dockerfile.dockerignore` in allow-list form: only
+`backend/requirements.lock`, `backend/app/` and `frontend/` reach the builder.
+
+- **Multi-stage build.** A `build` stage installs the exact versions of
+  `backend/requirements.lock` into `/opt/venv` and removes pip from it; the
+  `runtime` stage starts from a clean `python:<version>-slim` image and copies
+  only that virtualenv and the code. No compiler, cache, tests, dev tools,
+  `.git` or `.env` reaches the final image.
+- **Runtime identity.** A system user (`cloudguard`, UID/GID 10001, no shell,
+  no home) runs the process; the code and packages are owned by root and only
+  readable by it, so the process cannot modify itself.
+- **Same app, same config.** The container runs `uvicorn app.main:app
+  --no-server-header` with `CLOUDGUARD_*` variables; there is no
+  container-specific code path. `config.py` resolves `frontend/` relative to
+  the code, so the image keeps the repository layout under `/opt/cloudguard`.
+- **Runtime hardening** lives in `docker-compose.yml`: read-only root
+  filesystem with a `noexec` tmpfs on `/tmp`, `cap_drop: ALL`,
+  `no-new-privileges`, memory/CPU/PID limits, port published on `127.0.0.1`.
+- **Health.** The image's `HEALTHCHECK` calls `GET /api/health` with the
+  standard library (the slim image has no curl).
+
+`requirements.txt` states the supported ranges; `requirements.lock` freezes
+the tested Linux resolution used by the image, so two builds of the same
+commit install the same code.
+
 ## Check contract
 
 ```python
@@ -216,8 +245,9 @@ fields, so malformed data fails loudly instead of being silently dropped.
   scan and catalog API.
 - Phase 4: static web dashboard served by the API.
 - Phase 5: report export (CSV, JSON) from the client-held result.
-- Phase 6 (current): IAM policy, EBS encryption and CloudTrail checks;
+- Phase 6: IAM policy, EBS encryption and CloudTrail checks;
   per-check data dependencies; first account-level check.
+- Phase 7 (current): hardened Docker image and Compose runtime.
 - Phase 8: `AWSCollector` (boto3, read-only).
 
 The planned frontend is plain HTML/CSS/JavaScript with no build step and no

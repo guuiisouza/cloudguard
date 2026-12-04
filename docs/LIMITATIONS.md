@@ -3,7 +3,7 @@
 This document is intentionally honest about what CloudGuard does **not** do.
 It is updated as the project evolves.
 
-## Current state (Phase 6)
+## Current state (Phase 7)
 
 - **Demo mode with simulated data only.** There is no AWS account behind this
   project. Scans run against JSON fixtures that imitate boto3 responses;
@@ -30,6 +30,31 @@ It is updated as the project evolves.
 - **Finding identity** is derived from `check_id + resource_id`. Two accounts
   with a resource of the same name would produce the same `finding_id`;
   multi-account support would need the account id in the hash.
+
+## Docker packaging
+
+- **Base image pinned by tag, not by digest.** `python:3.14.10-slim-trixie`
+  can be re-pointed by its publisher; a digest pin would make builds
+  byte-for-byte reproducible but needs automated updates to keep receiving
+  Debian security patches (see the comment in `docker/Dockerfile`).
+- **The lock has exact versions but no hashes.** `pip install --require-hashes`
+  would also detect a tampered package on the index; generating hashes needs
+  a lock tool that is not a project dependency yet.
+- **`requirements.lock` is maintained by hand** (`pip freeze` in a fresh Linux
+  environment) and can drift from `requirements.txt`; a test checks that every
+  direct dependency is pinned in it.
+- **The base image still ships OS tools** (`sh`, `apt`, coreutils). A distroless
+  or scratch-style image would remove them at the cost of debuggability and a
+  healthcheck without a shell. The base image's pip is uninstalled, but its
+  bytes remain in the lower base layer (only hidden by the later layer).
+- **No image vulnerability scan** (e.g. Trivy, Grype) yet; it belongs in CI.
+- **Port 8000 is published on 127.0.0.1 only.** Reaching the container from
+  another machine requires changing `docker-compose.yml` and, before that,
+  adding authentication.
+- **`uvicorn[standard]` brings `watchfiles`**, used only by `--reload`; it is
+  installed in the image but never imported at runtime.
+- **CPU/memory limits are conservative** (0.5 CPU, 256 MiB) for a demo
+  workload; real accounts with many resources may need more.
 
 ## Web dashboard
 

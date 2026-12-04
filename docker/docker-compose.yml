@@ -1,0 +1,71 @@
+# CloudGuard: one hardened service, demo mode (simulated data, no AWS account).
+#
+#   docker compose -f docker/docker-compose.yml up --build
+#
+# then open http://localhost:8000/. Run from the repository root or from
+# docker/: relative paths below are resolved from this file's directory.
+
+name: cloudguard
+
+services:
+  cloudguard:
+    build:
+      # The image needs backend/ and frontend/, so the context is the repo
+      # root; docker/Dockerfile.dockerignore limits what is sent to the builder.
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: cloudguard:0.1.0
+
+    # Published on the loopback interface only: the API has no authentication,
+    # so it must not be reachable from the local network. The dashboard is
+    # still at http://localhost:8000/ on this machine. If 8000 is taken (for
+    # example by a local `uvicorn` dev server), choose another host port with
+    # CLOUDGUARD_HOST_PORT=8001; the container always listens on 8000.
+    ports:
+      - "127.0.0.1:${CLOUDGUARD_HOST_PORT:-8000}:8000"
+
+    # Non-secret configuration only. Never put credentials here: values in
+    # this file are visible to anyone who can read the repository or run
+    # `docker inspect`.
+    environment:
+      CLOUDGUARD_SCAN_MODE: demo
+      # Production disables /docs, /redoc and /openapi.json: less exposed
+      # surface, and the docs load Swagger UI from a CDN anyway.
+      CLOUDGUARD_ENVIRONMENT: production
+      CLOUDGUARD_LOG_LEVEL: INFO
+
+    # --- Runtime hardening -------------------------------------------------
+
+    # Root filesystem mounted read-only: an attacker who gets code execution
+    # cannot modify the application, drop a backdoor or tool on disk, or
+    # tamper with the Python packages. The app writes nothing to disk.
+    read_only: true
+
+    # The only writable location, in memory: Python's tempfile module and
+    # libraries expect a writable /tmp. noexec forbids running anything
+    # written there; nosuid/nodev block setuid binaries and device files;
+    # size caps how much memory it can use.
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+
+    # Remove every Linux capability (raw sockets, chown, binding ports < 1024,
+    # changing file ownership, etc.). A non-root web server on port 8000
+    # needs none of them.
+    cap_drop:
+      - ALL
+
+    # Forbid gaining privileges after start: setuid/setgid binaries (su, sudo,
+    # passwd...) and file capabilities have no effect, so the process can
+    # never become root again, even through a vulnerable helper binary.
+    security_opt:
+      - no-new-privileges:true
+
+    # Resource limits: a request flood, a memory leak or a hijacked process
+    # cannot starve the host. pids_limit also stops fork bombs.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+
+    # The healthcheck is defined in the image (GET /api/health).
+    restart: unless-stopped
