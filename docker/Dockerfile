@@ -19,9 +19,9 @@
 # always starts from the same Python and Debian release, and an upgrade is a
 # reviewed change in this file instead of a surprise on the next build.
 #
-# A tag is still mutable: the publisher can re-point "3.14.10-slim-trixie" to a
+# A tag is still mutable: the publisher can re-point "3.15.2-slim-trixie" to a
 # new build (for example after Debian security updates). Pinning by digest,
-#   FROM python:3.14.10-slim-trixie@sha256:<digest>
+#   FROM python:3.15.2-slim-trixie@sha256:<digest>
 # refers to the exact image content: a tampered or compromised registry tag
 # cannot change what is built, and builds are reproducible byte for byte. The
 # cost is that security patches only arrive when the digest is bumped on
@@ -33,7 +33,7 @@
 # =============================================================================
 # Stage 1: build (dependencies only)
 # =============================================================================
-FROM python:3.14.10-slim-trixie AS build
+FROM python:3.15.2-slim-trixie AS build
 
 # PYTHONDONTWRITEBYTECODE: do not write .pyc files into the image.
 # PYTHONUNBUFFERED: send stdout/stderr straight to the container log.
@@ -65,7 +65,7 @@ RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.lock \
 # =============================================================================
 # Stage 2: runtime
 # =============================================================================
-FROM python:3.14.10-slim-trixie AS runtime
+FROM python:3.15.2-slim-trixie AS runtime
 
 # Same interpreter settings as the build stage. Only non-secret configuration
 # is set here: no credential, token or key is ever passed through ENV or ARG,

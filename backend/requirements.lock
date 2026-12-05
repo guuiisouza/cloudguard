@@ -1,4 +1,4 @@
-# Exact runtime versions installed in the Docker image (Linux, Python 3.14).
+# Exact runtime versions installed in the Docker image (Linux, Python 3.15).
 #
 # requirements.txt states the ranges the project supports; this file freezes
 # the full set of packages (direct and transitive) that was actually tested,
@@ -7,8 +7,30 @@
 # what happened with opentelemetry-api 1.46.0 (see requirements.txt).
 #
 # Contains no new dependency: it is the resolution of requirements.txt.
-# Regenerate after changing requirements.txt, from a fresh Linux environment:
-#   pip install -r requirements.txt && pip freeze
+# tests/test_dependency_lock.py (CI, quality job) fails if a pin below falls
+# outside the ranges of requirements.txt, e.g. after a Dependabot update.
+#
+# How to regenerate. Always on Linux with the image's Python, never on Windows
+# or macOS: uvicorn[standard] installs uvloop only outside Windows (marker
+# sys_platform != "win32"), so a Windows freeze silently drops it, and wheels
+# and markers can resolve differently per platform and Python version. Only
+# Docker is needed; from the repository root (use the FROM tag of
+# docker/Dockerfile):
+#
+#   docker run --rm -v "$PWD/backend:/src:ro" python:3.15.2-slim-trixie sh -c \
+#     'python -m venv /tmp/v && /tmp/v/bin/pip install -q --only-binary=:all: \
+#      -r /src/requirements.txt -c /src/requirements.lock \
+#      && /tmp/v/bin/pip check && /tmp/v/bin/pip freeze'
+#
+# - With "-c /src/requirements.lock" (consistency check, e.g. after a Python
+#   or base image upgrade): the output must equal the pins below. If pip
+#   reports a conflict, a range in requirements.txt no longer accepts a pin:
+#   update that pin by hand to the new minimum and run it again.
+# - Without "-c ..." (deliberate refresh): every package moves to the newest
+#   version allowed by requirements.txt; review the diff in its own commit.
+# --only-binary=:all: proves every package has a wheel for this Python and
+# platform (the slim image has no compiler). Replace the pins below with the
+# output, keeping this header.
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
