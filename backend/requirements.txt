@@ -6,7 +6,7 @@
 # NOTE: boto3 is intentionally absent. It only arrives in Phase 8 (AWSCollector).
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.32,<1.0
-pydantic>=2.10,<3.0
+pydantic>=2.14.4,<3.0
 pydantic-settings>=2.7,<3.0
 # Not a new dependency: opentelemetry-api is already required by fastapi
 # (>=1.44.0, no upper bound). fastapi 0.165 calls opentelemetry's get_logger()
