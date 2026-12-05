@@ -103,6 +103,14 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
 
+      # Fails when an exact version of requirements.lock (what the image
+      # installs) is outside the range of requirements.txt, e.g. after a
+      # Dependabot update that raised a minimum without a lock regeneration.
+      # Also part of the full test run below; a separate step makes this
+      # failure obvious in the job summary.
+      - name: Lock consistency (requirements.txt vs requirements.lock)
+        run: python -m pytest tests/test_dependency_lock.py -p no:cacheprovider
+
       # The coverage floor is `fail_under` in backend/pyproject.toml, so the
       # same threshold applies locally and in CI; pytest fails below it.
       - name: Tests with coverage (pytest)

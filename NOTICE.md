@@ -64,6 +64,7 @@ Docker Compose, ShellCheck, curl). They are not project dependencies.
 | [ruff](https://github.com/astral-sh/ruff) | Linter | MIT |
 | [bandit](https://github.com/PyCQA/bandit) | Static security analysis (SAST) for Python | Apache-2.0 |
 | [pip-audit](https://github.com/pypa/pip-audit) | Dependency vulnerability scanning (SCA) | Apache-2.0 |
+| [packaging](https://github.com/pypa/packaging) | PEP 440 version parsing for the lock consistency test (already required by pytest and pip-audit) | Apache-2.0 OR BSD-2-Clause |
 
 Development dependencies are used only to build and test the project; they
 are not shipped as part of the application.

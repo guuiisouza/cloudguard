@@ -5,9 +5,14 @@
 # ruff        -> linter (and formatter)
 # bandit      -> static security analysis (SAST) for Python
 # pip-audit   -> checks installed dependencies against known CVEs (SCA)
+# packaging   -> PEP 440 version/specifier parsing for the lock consistency
+#                test (tests/test_dependency_lock.py). Not a new install: it is
+#                already a mandatory dependency of pytest and pip-audit; it is
+#                declared here because the tests now import it directly.
 pytest>=8.3,<10.0
 pytest-cov>=6.0,<8.0
 httpx>=0.28,<1.0
 ruff>=0.8,<1.0
 bandit>=1.8,<2.0
 pip-audit>=2.7,<3.0
+packaging>=24,<27

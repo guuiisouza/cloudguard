@@ -63,6 +63,7 @@ def test_no_secret_and_no_unsafe_trigger(workflow):
 def test_ci_runs_the_quality_gates():
     code = _code(CI)
     for command in ("ruff check .", "pytest --cov=app", "bandit -r app",
+                    "pytest tests/test_dependency_lock.py",
                     "pip_audit -r requirements.txt -r requirements-dev.txt",
                     "pip_audit -r requirements.lock --no-deps --disable-pip"):
         assert command in code, command
