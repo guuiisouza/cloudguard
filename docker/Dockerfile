@@ -25,9 +25,10 @@
 # refers to the exact image content: a tampered or compromised registry tag
 # cannot change what is built, and builds are reproducible byte for byte. The
 # cost is that security patches only arrive when the digest is bumped on
-# purpose (normally by an automated dependency-update tool). Not done yet: the
-# project has no update automation, and a frozen digest without one would
-# silently stop receiving base-image patches.
+# purpose (normally by an automated dependency-update tool). Not done yet:
+# Dependabot (.github/dependabot.yml) now proposes new tags of this image, and
+# the runtime stage applies Debian security updates at build time (see below),
+# so a digest pin is the next step, not a prerequisite.
 
 # =============================================================================
 # Stage 1: build (dependencies only)
@@ -74,6 +75,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     CLOUDGUARD_SCAN_MODE=demo
+
+# Debian security updates. The official image is rebuilt only from time to
+# time, so a fixed version can be published by Debian days before a new
+# python:<tag> includes it (the CI image scan, Trivy, fails on such fixable
+# HIGH/CRITICAL vulnerabilities). Upgrading at build time applies every fix
+# available today. Trade-off: two builds of the same commit can contain
+# different Debian package versions; that is accepted, because the
+# alternative is shipping known, already fixed vulnerabilities. Only packages
+# already in the image are upgraded (no new package is installed) and the apt
+# indexes are removed in the same layer.
+RUN apt-get update     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends     && rm -rf /var/lib/apt/lists/*
 
 # Unprivileged user with fixed numeric ids, no home directory and no login
 # shell. A fixed UID lets orchestrators (e.g. Kubernetes runAsNonRoot) verify
