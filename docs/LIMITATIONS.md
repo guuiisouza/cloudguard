@@ -37,7 +37,7 @@ It is updated as the project evolves.
 
 ## Docker packaging
 
-- **Base image pinned by tag, not by digest.** `python:3.14.10-slim-trixie`
+- **Base image pinned by tag, not by digest.** `python:3.15.2-slim-trixie`
   can be re-pointed by its publisher; a digest pin would make builds
   byte-for-byte reproducible; now that Dependabot watches the base image it
   could bump digests too, but that is not done yet (see the comment in

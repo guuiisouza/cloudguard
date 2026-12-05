@@ -59,7 +59,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Area | Tools |
 |------|-------|
-| Language | Python 3.12+ (developed on 3.14; image: 3.14) |
+| Language | Python 3.12+ (developed on 3.14; image and CI: 3.15) |
 | API | FastAPI, Uvicorn |
 | Models / config | Pydantic v2, pydantic-settings |
 | Tests | pytest, pytest-cov, httpx (TestClient) |
