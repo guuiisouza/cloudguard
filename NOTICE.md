@@ -39,6 +39,20 @@ the PSF License; Debian packages under their own licenses, listed in
 packages above. Docker itself is a tool used to build and run the image; it
 is not a project dependency and nothing from it is copied into the repository.
 
+## CI actions (`.github/workflows/ci.yml`)
+
+GitHub Actions run on GitHub's runners during CI only. They are referenced by
+commit SHA, not installed or copied into the repository, and are not part of
+the application. Licenses verified in each repository at the pinned commit.
+
+| Action | Pinned release | Purpose in CloudGuard | License |
+|--------|----------------|-----------------------|---------|
+| [actions/checkout](https://github.com/actions/checkout) | v7.0.1 | Checks out the repository in the CI job | MIT |
+| [actions/setup-python](https://github.com/actions/setup-python) | v7.1.0 | Installs the image's Python version and caches pip downloads | MIT |
+
+The CI runner also uses tools preinstalled on GitHub's Ubuntu image (Docker,
+Docker Compose, ShellCheck, curl). They are not project dependencies.
+
 ## Development dependencies (`backend/requirements-dev.txt`)
 
 | Package | Purpose in CloudGuard | License |

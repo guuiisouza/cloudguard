@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.12%2B-blue)
 ![License: Proprietary](https://img.shields.io/badge/license-proprietary-lightgrey)
-![CI](https://img.shields.io/badge/CI-not%20configured%20yet-lightgrey)
+[![CI](https://github.com/guuiisouza/cloudguard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/guuiisouza/cloudguard/actions/workflows/ci.yml)
 
 > **Disclaimer.** CloudGuard is an educational and portfolio project. It is
 > **not** a certified security, audit or compliance product, and its results
@@ -65,6 +65,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Tests | pytest, pytest-cov, httpx (TestClient) |
 | Code quality / security | ruff, bandit (SAST), pip-audit (dependency CVEs) |
 | Packaging | Docker (multi-stage, non-root), Docker Compose |
+| CI | GitHub Actions (actions pinned by SHA, read-only token) |
 
 ## Run with Docker
 
@@ -89,9 +90,19 @@ docker compose -f docker/docker-compose.yml exec cloudguard whoami   # cloudguar
 docker compose -f docker/docker-compose.yml down        # stop and remove the container
 ```
 
+To verify the running container the same way CI does (health, scan,
+dashboard, non-root uid, read-only filesystem, dropped capabilities,
+`no-new-privileges`, no `server` header, `healthy` status), run from the
+repository root, with bash (Linux, macOS, WSL or Git Bash):
+
+```bash
+bash docker/smoke-test.sh
+```
+
 If port 8000 is already in use (for example by a local `uvicorn`), pick another
 host port: `CLOUDGUARD_HOST_PORT=8001 docker compose -f docker/docker-compose.yml up --build -d`
-(on PowerShell: `$env:CLOUDGUARD_HOST_PORT=8001` first).
+(on PowerShell: `$env:CLOUDGUARD_HOST_PORT=8001` first). The smoke test
+reads the same variable.
 
 The image is hardened: multi-stage build, exact dependency versions, non-root
 user, no pip, no tests or dev tools, `HEALTHCHECK` on `/api/health`. The
@@ -133,7 +144,11 @@ pytest --cov=app                  # run the tests
 ruff check .                      # lint
 python -m bandit -r app           # static security analysis
 python -m pip_audit -r requirements.txt -r requirements-dev.txt
+python -m pip_audit -r requirements.lock --no-deps --disable-pip   # image versions
 ```
+
+The same checks run in CI on every push and pull request to `main`
+(see [Continuous integration](#continuous-integration)).
 
 With the server running:
 
@@ -199,10 +214,17 @@ Configuration is optional: copy `.env.example` to `.env` and adjust the
 
 ## Project status
 
-In development: **Phase 7, hardened Docker packaging** (six security checks
-across S3, EC2, IAM and CloudTrail).
+MVP complete: **phases 1 to 8 done** (six security checks across S3, EC2,
+IAM and CloudTrail, web dashboard, reports, hardened Docker image, CI). Every
+result comes from simulated data; the read-only AWS collector does not exist
+yet.
 
 Implemented:
+
+- Continuous integration (GitHub Actions): lint, tests with a coverage floor,
+  bandit and pip-audit; the Docker image is built with the README command and
+  smoke-tested with the runtime hardening active (see
+  [Continuous integration](#continuous-integration))
 
 - Docker packaging: one command (`docker compose up`) runs the API and the
   dashboard on a machine with only Docker installed; hardened image and runtime
@@ -245,7 +267,7 @@ Implemented:
 - FastAPI app factory with CORS and a sanitized error handler
 - Typed configuration via `CLOUDGUARD_*` environment variables
 - Pydantic v2 domain models and a pluggable check registry
-- 505 automated tests, linting and security scanning, including guards that
+- 512 automated tests, linting and security scanning, including guards that
   keep the frontend free of external resources and unsafe DOM APIs
 
 ## Roadmap
@@ -259,10 +281,25 @@ Implemented:
 | Reports (export: CSV, JSON) | Done |
 | Web dashboard | Done |
 | Docker packaging (hardened image and runtime) | Done |
+| CI pipeline (GitHub Actions) | Done |
 | LocalStack | Planned |
-| CI pipeline (GitHub Actions) | Planned |
 | Terraform examples (`plan` only) | Planned |
 | Read-only AWS collector | Planned |
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and
+pull request to `main`, with two jobs:
+
+| Job | What it proves |
+|-----|----------------|
+| `quality` | `ruff check .`, `pytest --cov=app` (fails below the coverage floor in `pyproject.toml`), `bandit -r app`, `pip-audit` on `requirements.txt`, `requirements-dev.txt` and the image lock, on the same Python version as the image |
+| `docker` | Builds and starts the image with the README command, then [`docker/smoke-test.sh`](docker/smoke-test.sh) checks the live container: `healthy` status, `GET /api/health`, findings from `POST /api/scan`, dashboard page, server process uid 10001 (not root), read-only root filesystem, zero capabilities, `no-new-privileges`, no `server` header. The image size is printed in the job summary; the image is never pushed |
+
+The pipeline protects itself: the `GITHUB_TOKEN` is limited to
+`contents: read`, every action is pinned by commit SHA, no secret is used,
+and the checkout does not keep the token. The YAML comments explain each
+choice; `tests/test_ci_workflow.py` fails if one of them is removed.
 
 ## Security
 

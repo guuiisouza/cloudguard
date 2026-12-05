@@ -3,14 +3,18 @@
 This document is intentionally honest about what CloudGuard does **not** do.
 It is updated as the project evolves.
 
-## Current state (Phase 7)
+## Current state (Phase 8, MVP)
 
-- **Demo mode with simulated data only.** There is no AWS account behind this
-  project. Scans run against JSON fixtures that imitate boto3 responses;
-  results describe those fixtures, not a real environment.
-- **No real AWS integration yet.** `scan_mode=localstack` and `scan_mode=aws`
-  are accepted by the configuration but `POST /api/scan` answers
-  `501 Not Implemented` for them. A read-only AWS collector is planned.
+- **Verified only against simulated data.** Every test, the CI pipeline and
+  the container smoke test run on JSON fixtures that imitate boto3 responses
+  (fictional account `000000000000`). There is no AWS account behind this
+  project, so no check has been validated against a real AWS environment:
+  real API responses may contain shapes, pagination, missing fields or
+  edge cases the fixtures do not reproduce.
+- **The real AWS collector does not exist yet.** Only `MockCollector` is
+  implemented. `scan_mode=localstack` and `scan_mode=aws` are accepted by the
+  configuration but `POST /api/scan` answers `501 Not Implemented` for them.
+  A read-only (`List*`, `Get*`, `Describe*`) boto3 collector is planned.
 - **Six checks.** S3 public access, security group ingress, IAM console
   MFA, permissive customer managed IAM policies, unencrypted EBS volumes and
   CloudTrail configuration. Many areas (key rotation, RDS, KMS, VPC flow
@@ -47,7 +51,6 @@ It is updated as the project evolves.
   or scratch-style image would remove them at the cost of debuggability and a
   healthcheck without a shell. The base image's pip is uninstalled, but its
   bytes remain in the lower base layer (only hidden by the later layer).
-- **No image vulnerability scan** (e.g. Trivy, Grype) yet; it belongs in CI.
 - **Port 8000 is published on 127.0.0.1 only.** Reaching the container from
   another machine requires changing `docker-compose.yml` and, before that,
   adding authentication.
@@ -55,6 +58,24 @@ It is updated as the project evolves.
   installed in the image but never imported at runtime.
 - **CPU/memory limits are conservative** (0.5 CPU, 256 MiB) for a demo
   workload; real accounts with many resources may need more.
+
+## Continuous integration
+
+- **The smoke test is a smoke test.** It proves the image builds, starts
+  healthy with its hardening and answers the main routes; it does not
+  exercise every endpoint or the dashboard's JavaScript in a browser.
+- **No image vulnerability scan yet** (e.g. Trivy, Grype): pip-audit covers
+  the Python packages, not the Debian packages of the base image.
+- **No automated dependency updates.** Actions are pinned by SHA and the base
+  image by tag; bumping them (and receiving their security fixes) is manual
+  until a tool such as Dependabot is configured.
+- **Single platform.** CI tests on Linux (`ubuntu-24.04`, `linux/amd64`
+  image); development also happens on Windows, which CI does not cover.
+- **The pip-audit result depends on the day.** A new advisory can turn a
+  green commit red without any code change; that is intended (the pipeline
+  then reports a real, newly known risk).
+- **No branch protection is configured from the repository.** Requiring the
+  CI checks before merging is a GitHub setting, not part of the code.
 
 ## Web dashboard
 

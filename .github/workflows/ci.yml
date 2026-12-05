@@ -1,0 +1,184 @@
+# CloudGuard continuous integration.
+#
+# Two independent jobs:
+#   quality  lint, tests with a coverage floor, SAST (bandit) and dependency
+#            CVE audit (pip-audit) on the Python code.
+#   docker   builds the image with the command documented in the README, starts
+#            it with the hardening of docker-compose.yml and runs a real smoke
+#            test against the running container (docker/smoke-test.sh).
+#
+# The pipeline needs no secret, pushes nothing and talks to no cloud account:
+# the container runs in demo mode on simulated data.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# --- Pipeline security: least privilege for the GITHUB_TOKEN -----------------
+# Every job receives an automatically generated GITHUB_TOKEN. Depending on the
+# repository/organization settings its default can be read-write on almost
+# everything (contents, packages, pull requests, issues, actions...). Any code
+# that runs in the job can use it: our own scripts, but also every action and
+# every package installed from PyPI during the build. A compromised dependency
+# or action would then be able to push commits, rewrite tags or releases,
+# publish packages or tamper with pull requests, all signed as the repository.
+#
+# This workflow only reads the code, so the token is limited to
+# `contents: read`; every other scope is implicitly `none`. A malicious step
+# can at most read what is already public. Jobs do not widen it.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run it replaces:
+# no runner time is spent on a commit that is already outdated.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# --- Pipeline security: third-party actions pinned by commit SHA -------------
+# A tag such as `v7` or `v7.0.1` is a mutable pointer: whoever controls the
+# action's repository (its maintainer, or an attacker with a stolen token) can
+# move it to different code, and every workflow using that tag runs the new
+# code on its next execution, with the job's token and source code. This is a
+# real supply-chain attack against CI: in March 2025 the tags of
+# tj-actions/changed-files were re-pointed to a commit that dumped CI secrets
+# into public build logs of thousands of repositories.
+#
+# A full 40-character commit SHA is immutable: it identifies exactly the code
+# that was reviewed. The trailing `# vX.Y.Z` comment records which release the
+# SHA belongs to, so updates remain readable and reviewable. Updating an
+# action means replacing the SHA deliberately, in a reviewed commit.
+
+jobs:
+  quality:
+    name: quality (lint, tests, SAST, SCA)
+    # Explicit runner image instead of ubuntu-latest: the environment changes
+    # only when this line changes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Do not leave the GITHUB_TOKEN in .git/config, where any later
+          # step could read it. Nothing in this job pushes.
+          persist-credentials: false
+
+      # The Python version is read from docker/Dockerfile, so the tests always
+      # run on exactly the interpreter that ships in the image. There is a
+      # single place to change it.
+      - name: Read the Python version of the image
+        id: python
+        run: |
+          version="$(sed -nE 's/^FROM python:([0-9]+\.[0-9]+\.[0-9]+)-.*/\1/p' ../docker/Dockerfile | head -n 1)"
+          if [ -z "$version" ]; then
+            echo "::error::could not read the Python version from docker/Dockerfile"
+            exit 1
+          fi
+          echo "Python version of the image: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+          # pip download cache, keyed on the hash of both requirement files:
+          # it is reused until one of them changes.
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      # The coverage floor is `fail_under` in backend/pyproject.toml, so the
+      # same threshold applies locally and in CI; pytest fails below it.
+      - name: Tests with coverage (pytest)
+        run: python -m pytest --cov=app --cov-report=term-missing
+
+      - name: Static security analysis (bandit)
+        run: python -m bandit -r app
+
+      # requirements.txt / requirements-dev.txt: the supported ranges, as a
+      # developer installs them (pip-audit resolves them first).
+      # requirements.lock: the exact versions installed in the Docker image.
+      # Every package in it is pinned with ==, so it is audited as written
+      # (--no-deps --disable-pip), without a resolution that could pick
+      # different versions than the image.
+      - name: Dependency vulnerability audit (pip-audit)
+        run: |
+          python -m pip_audit -r requirements.txt -r requirements-dev.txt
+          python -m pip_audit -r requirements.lock --no-deps --disable-pip
+
+  docker:
+    name: docker (build and hardened smoke test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tool versions
+        run: |
+          docker version
+          docker compose version
+
+      # shellcheck is preinstalled on the GitHub Ubuntu runners.
+      - name: Lint the smoke test script (shellcheck)
+        run: shellcheck docker/smoke-test.sh
+
+      # The exact command of the README ("Run with Docker"). It builds the
+      # image and starts it with every runtime hardening option of
+      # docker/docker-compose.yml (read_only, tmpfs noexec, cap_drop ALL,
+      # no-new-privileges, resource limits). Nothing is relaxed for CI: if
+      # the application cannot start with them, this job fails.
+      # The image only exists on this runner; it is never pushed anywhere.
+      - name: Build and start the container (README command)
+        run: docker compose -f docker/docker-compose.yml up --build -d
+
+      - name: Smoke test against the running container
+        run: bash docker/smoke-test.sh
+
+      - name: Report the image size
+        if: always()
+        run: |
+          if ! docker image inspect cloudguard:0.1.0 > /dev/null 2>&1; then
+            echo "Image was not built."
+            exit 0
+          fi
+          bytes="$(docker image inspect cloudguard:0.1.0 --format '{{.Size}}')"
+          mib="$(awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1048576 }')"
+          docker image ls cloudguard:0.1.0
+          echo "Final image size: ${bytes} bytes (${mib} MiB)"
+          {
+            echo "### Docker image"
+            echo ""
+            echo "| Image | Size |"
+            echo "|-------|------|"
+            echo "| \`cloudguard:0.1.0\` | ${mib} MiB (${bytes} bytes) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: |
+          docker compose -f docker/docker-compose.yml ps -a
+          docker compose -f docker/docker-compose.yml logs --no-color
+
+      - name: Stop and remove the container
+        if: always()
+        run: docker compose -f docker/docker-compose.yml down

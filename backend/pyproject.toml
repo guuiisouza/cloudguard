@@ -27,3 +27,10 @@ ignore = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.coverage.report]
+# Coverage floor, enforced by `pytest --cov=app` locally and in CI. Set at the
+# level reached in phase 8 (99%): a change that adds untested code fails
+# instead of silently lowering coverage. Raise it when coverage improves;
+# lowering it must be a deliberate, reviewed change.
+fail_under = 99

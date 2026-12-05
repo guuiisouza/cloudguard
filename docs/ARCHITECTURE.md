@@ -199,6 +199,38 @@ cloud spend. This is a hard constraint, not a temporary shortcut:
 the tested Linux resolution used by the image, so two builds of the same
 commit install the same code.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`.
+Its role in the architecture is to verify the two artifacts the project
+ships, the code and the container image, on a clean machine:
+
+```
+push / PR -> quality: ruff -> pytest (coverage floor) -> bandit -> pip-audit
+          -> docker:  shellcheck -> compose up --build (README command)
+                      -> docker/smoke-test.sh -> image size -> compose down
+```
+
+- **Same interpreter as the image.** The `quality` job reads the Python
+  version from the `FROM` line of `docker/Dockerfile`, so tests run on the
+  exact version that ships; there is one place to change it.
+- **Same command as the README, same hardening as Compose.** The `docker` job
+  starts the container with `docker compose ... up --build -d`, so the
+  read-only root filesystem, `cap_drop: ALL`, `no-new-privileges` and limits
+  of `docker-compose.yml` are active during the test; nothing is relaxed for
+  CI. The smoke test then checks them from the kernel's side
+  (`/proc/1/status`, `/proc/mounts`) and exercises the real HTTP API.
+- **Pipeline security.** The `GITHUB_TOKEN` is read-only (`contents: read`),
+  third-party actions are pinned by full commit SHA, the checkout does not
+  persist credentials, no secret exists, and the image is never pushed.
+  `tests/test_ci_workflow.py` guards these properties, like
+  `tests/test_docker.py` guards the Dockerfile.
+- **Coverage floor** lives in `backend/pyproject.toml` (`fail_under`), so the
+  local `pytest --cov=app` and CI enforce the same threshold.
+
+The two jobs run in parallel and are independent: a failing test does not
+hide a broken image, and vice versa.
+
 ## Check contract
 
 ```python
@@ -247,9 +279,11 @@ fields, so malformed data fails loudly instead of being silently dropped.
 - Phase 5: report export (CSV, JSON) from the client-held result.
 - Phase 6: IAM policy, EBS encryption and CloudTrail checks;
   per-check data dependencies; first account-level check.
-- Phase 7 (current): hardened Docker image and Compose runtime.
-- Phase 8: `AWSCollector` (boto3, read-only).
+- Phase 7: hardened Docker image and Compose runtime.
+- Phase 8 (current, MVP complete): CI pipeline; the Docker image is built
+  and smoke-tested with its runtime hardening on every push.
+- Next: `AWSCollector` (boto3, read-only), LocalStack, Terraform (`plan` only).
 
-The planned frontend is plain HTML/CSS/JavaScript with no build step and no
+The frontend is plain HTML/CSS/JavaScript with no build step and no
 Node toolchain. This is deliberate: the dashboard has about four screens, and
 a build pipeline would add complexity without benefit.
