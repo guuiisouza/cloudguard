@@ -33,7 +33,7 @@
 # =============================================================================
 # Stage 1: build (dependencies only)
 # =============================================================================
-FROM python:3.14.10-slim-trixie AS build
+FROM python:3.15.2-slim-trixie AS build
 
 # PYTHONDONTWRITEBYTECODE: do not write .pyc files into the image.
 # PYTHONUNBUFFERED: send stdout/stderr straight to the container log.
@@ -65,7 +65,7 @@ RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.lock \
 # =============================================================================
 # Stage 2: runtime
 # =============================================================================
-FROM python:3.14.10-slim-trixie AS runtime
+FROM python:3.15.2-slim-trixie AS runtime
 
 # Same interpreter settings as the build stage. Only non-secret configuration
 # is set here: no credential, token or key is ever passed through ENV or ARG,
