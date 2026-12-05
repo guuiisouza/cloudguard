@@ -1,0 +1,56 @@
+# Automated dependency updates.
+#
+# Why this file exists: this project pins everything on purpose. Actions are
+# pinned by commit SHA (.github/workflows/ci.yml), the base image by exact tag
+# (docker/Dockerfile) and the Python packages by tested ranges and an exact
+# lock. Pinning makes every build reproducible and stops a re-pointed tag or a
+# surprise upstream release from changing what runs. Its cost is that nothing
+# updates by itself: without someone bumping the pins, pinning turns into
+# freezing, and a frozen dependency never receives security fixes. A pinned
+# SHA from a year ago is safe from tampering and full of known CVEs.
+#
+# Dependabot is the other half of the decision: it watches the pinned versions
+# and opens a pull request when a new release exists. Each update then goes
+# through the same CI as any change (tests, bandit, pip-audit, image build,
+# smoke test, Trivy) and is merged by a person, so updates stay deliberate and
+# reviewed instead of silent.
+#
+# Weekly, with few open pull requests at a time, so updates arrive in small,
+# reviewable batches. Commit messages follow Conventional Commits.
+
+version: 2
+
+updates:
+  # GitHub Actions: updates the SHA pins and their "# vX.Y.Z" comments.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+
+  # Python dependencies: backend/requirements.txt (Dependabot also reads
+  # requirements-dev.txt in the same directory). It does not regenerate
+  # backend/requirements.lock: see docs/LIMITATIONS.md.
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+
+  # Base image of docker/Dockerfile (python:<version>-slim-<debian>).
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope

@@ -208,7 +208,8 @@ ships, the code and the container image, on a clean machine:
 ```
 push / PR -> quality: ruff -> pytest (coverage floor) -> bandit -> pip-audit
           -> docker:  shellcheck -> compose up --build (README command)
-                      -> docker/smoke-test.sh -> image size -> compose down
+                      -> docker/smoke-test.sh -> Trivy image scan
+                      -> image size -> compose down
 ```
 
 - **Same interpreter as the image.** The `quality` job reads the Python

@@ -49,6 +49,7 @@ the application. Licenses verified in each repository at the pinned commit.
 |--------|----------------|-----------------------|---------|
 | [actions/checkout](https://github.com/actions/checkout) | v7.0.1 | Checks out the repository in the CI job | MIT |
 | [actions/setup-python](https://github.com/actions/setup-python) | v7.1.0 | Installs the image's Python version and caches pip downloads | MIT |
+| [aquasecurity/trivy-action](https://github.com/aquasecurity/trivy-action) | v0.36.0 (Trivy v0.70.0) | Vulnerability scan of the built Docker image | Apache-2.0 |
 
 The CI runner also uses tools preinstalled on GitHub's Ubuntu image (Docker,
 Docker Compose, ShellCheck, curl). They are not project dependencies.
