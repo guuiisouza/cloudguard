@@ -39,8 +39,14 @@ It is updated as the project evolves.
 
 - **Base image pinned by tag, not by digest.** `python:3.14.10-slim-trixie`
   can be re-pointed by its publisher; a digest pin would make builds
-  byte-for-byte reproducible but needs automated updates to keep receiving
-  Debian security patches (see the comment in `docker/Dockerfile`).
+  byte-for-byte reproducible; now that Dependabot watches the base image it
+  could bump digests too, but that is not done yet (see the comment in
+  `docker/Dockerfile`).
+- **Debian security updates are applied at build time** (`apt-get upgrade`
+  in the runtime stage). Two builds of the same commit can therefore contain
+  different Debian package versions, and the upgraded packages add about
+  17 MiB (256 MB instead of 238 MB), because the old copies remain in the
+  base image's lower layer.
 - **The lock has exact versions but no hashes.** `pip install --require-hashes`
   would also detect a tampered package on the index; generating hashes needs
   a lock tool that is not a project dependency yet.
@@ -64,11 +70,20 @@ It is updated as the project evolves.
 - **The smoke test is a smoke test.** It proves the image builds, starts
   healthy with its hardening and answers the main routes; it does not
   exercise every endpoint or the dashboard's JavaScript in a browser.
-- **No image vulnerability scan yet** (e.g. Trivy, Grype): pip-audit covers
-  the Python packages, not the Debian packages of the base image.
-- **No automated dependency updates.** Actions are pinned by SHA and the base
-  image by tag; bumping them (and receiving their security fixes) is manual
-  until a tool such as Dependabot is configured.
+- **The image scan gates only fixable HIGH/CRITICAL vulnerabilities.**
+  Vulnerabilities without an upstream fix, and LOW/MEDIUM ones, are reported
+  but never fail the build (see the comment in `ci.yml`). Trivy downloads its
+  vulnerability database on every run; an outage of that download fails the
+  job without any problem in the image.
+- **Dependabot does not regenerate `backend/requirements.lock`.** It updates
+  the ranges in `requirements.txt` / `requirements-dev.txt`; the exact
+  versions installed in the image still have to be refreshed by hand
+  (`pip freeze` in a fresh Linux environment), so a lock update is a
+  separate, reviewed commit.
+- **Same-tag base image rebuilds are not detected.** Dependabot proposes a
+  new tag (e.g. a newer Python patch release), but Debian security fixes are
+  often published by rebuilding the *same* tag. They reach the image on the
+  next build, and the Trivy gate reports them when they are missing.
 - **Single platform.** CI tests on Linux (`ubuntu-24.04`, `linux/amd64`
   image); development also happens on Windows, which CI does not cover.
 - **The pip-audit result depends on the day.** A new advisory can turn a

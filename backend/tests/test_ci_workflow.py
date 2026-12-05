@@ -81,3 +81,21 @@ def test_coverage_floor_is_configured():
     pyproject = (REPO_ROOT / "backend" / "pyproject.toml").read_text(encoding="utf-8")
     match = re.search(r"^fail_under\s*=\s*(\d+)", pyproject, re.MULTILINE)
     assert match and int(match.group(1)) >= 90
+
+
+def test_ci_scans_the_built_image_and_gates_only_fixable_findings():
+    code = _code(CI)
+    assert "aquasecurity/trivy-action@" in code
+    assert "image-ref: cloudguard:0.1.0" in code
+    gate = code.split("Image vulnerability gate", 1)[1]
+    assert "ignore-unfixed: true" in gate
+    assert 'exit-code: "1"' in gate
+    assert "severity: HIGH,CRITICAL" in gate
+
+
+def test_dependabot_covers_every_pinned_ecosystem():
+    config = _code((REPO_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    ecosystems = set(re.findall(r"package-ecosystem:\s*(\S+)", config))
+    assert ecosystems == {"github-actions", "pip", "docker"}
+    assert config.count("interval: weekly") == len(ecosystems)
+    assert config.count("open-pull-requests-limit:") == len(ecosystems)

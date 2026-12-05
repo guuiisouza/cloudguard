@@ -294,12 +294,17 @@ pull request to `main`, with two jobs:
 | Job | What it proves |
 |-----|----------------|
 | `quality` | `ruff check .`, `pytest --cov=app` (fails below the coverage floor in `pyproject.toml`), `bandit -r app`, `pip-audit` on `requirements.txt`, `requirements-dev.txt` and the image lock, on the same Python version as the image |
-| `docker` | Builds and starts the image with the README command, then [`docker/smoke-test.sh`](docker/smoke-test.sh) checks the live container: `healthy` status, `GET /api/health`, findings from `POST /api/scan`, dashboard page, server process uid 10001 (not root), read-only root filesystem, zero capabilities, `no-new-privileges`, no `server` header. The image size is printed in the job summary; the image is never pushed |
+| `docker` | Builds and starts the image with the README command, then [`docker/smoke-test.sh`](docker/smoke-test.sh) checks the live container: `healthy` status, `GET /api/health`, findings from `POST /api/scan`, dashboard page, server process uid 10001 (not root), read-only root filesystem, zero capabilities, `no-new-privileges`, no `server` header. Trivy then scans the built image (Debian and Python packages) and fails on HIGH/CRITICAL vulnerabilities that have a fix. The image size is printed in the job summary; the image is never pushed |
 
 The pipeline protects itself: the `GITHUB_TOKEN` is limited to
 `contents: read`, every action is pinned by commit SHA, no secret is used,
 and the checkout does not keep the token. The YAML comments explain each
 choice; `tests/test_ci_workflow.py` fails if one of them is removed.
+
+[Dependabot](.github/dependabot.yml) checks weekly for new versions of the
+pinned actions, the Python dependencies and the base image, and opens pull
+requests that go through this same pipeline: pinned versions get updated
+deliberately instead of freezing.
 
 ## Security
 
@@ -317,7 +322,8 @@ choice; `tests/test_ci_workflow.py` fails if one of them is removed.
   only, no inline code) plus `nosniff`, `no-referrer` and frame denial.
 - Data shown in the dashboard is inserted as text, never as HTML: resource
   names and policies from an audited account cannot inject markup.
-- The code is scanned with bandit and dependencies with pip-audit.
+- The code is scanned with bandit, Python dependencies with pip-audit and
+  the container image (OS and Python packages) with Trivy.
 - Checks may cite public guidance (e.g. CIS AWS Foundations Benchmark) as
   technical references. This does not mean compliance with that guidance.
 
